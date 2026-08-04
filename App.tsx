@@ -49,13 +49,22 @@ const App: React.FC = () => {
   // Autosave functionality
   useEffect(() => {
     if (gameState && currentSaveId) {
+      const leanHistory = history.map(item => ({ ...item, imageUrl: undefined }));
       const autosaveData = {
         gameState,
-        history,
+        history: leanHistory,
         usageStats,
         lastSaved: Date.now()
       };
-      localStorage.setItem(`autosave_${currentSaveId}`, JSON.stringify(autosaveData));
+      try {
+        localStorage.setItem(`autosave_${currentSaveId}`, JSON.stringify(autosaveData));
+      } catch (error) {
+        if (error instanceof DOMException && error.name === 'QuotaExceededError') {
+          console.warn('Autosave failed: localStorage quota exceeded.');
+        } else {
+          throw error;
+        }
+      }
     }
   }, [gameState, history, usageStats, currentSaveId]);
 

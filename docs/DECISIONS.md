@@ -26,7 +26,18 @@ four tiers with the addition of Superbeginner. This matches Dreaming Spanish /
 Dreaming French and gives a better entry point for learners without jumping to
 the full CEFR scale.
 
-When Spanish mode is enabled, the story and chat are in Spanish, but image
-generation prompts remain in English. Image models generally perform better with
-English prompts, and the visual style should match the genre regardless of the
-story language.
+## 2026-08-03 — Keep English image-generation prompts
+
+When a non-English target language is selected, the story and chat are in that
+language, but image generation prompts remain in English. Image models generally
+perform better with English prompts, and the visual style should match the genre
+regardless of the story language.
+
+## 2026-08-03 — Keep base64 images out of autosave
+
+OpenAI gpt-image-1 returns images as base64 strings. Storing those in autosave
+copied to localStorage quickly exceeds the browser's quota and crashes the app.
+Autosaves now strip the image data from `history` and keep only the textual game
+state. Manual save slots already handle quota overflow by purging images; the
+autosave path now takes a lighter approach and logs a warning on overflow rather
+than throwing.
