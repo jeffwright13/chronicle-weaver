@@ -1,4 +1,4 @@
-import { GameState, ProficiencyLevel } from './types.ts';
+import { GameState, ProficiencyLevel, PropState, RenderProp, VisualBible } from './types.ts';
 
 export { ProficiencyLevel };
 
@@ -15,6 +15,152 @@ export const STYLE_PROMPTS: Record<string, string> = {
 
 export const getImageStylePrompt = (style: string): string =>
   STYLE_PROMPTS[style] ?? `Cinematic ${style} illustration`;
+
+const PROP_STATE_PHRASE: Record<PropState, string> = {
+  held_left: 'held in the left hand',
+  held_right: 'held in the right hand',
+  worn: 'worn',
+  visible_nearby: 'visible nearby',
+  inventory_not_visible: 'not visible in this frame',
+};
+
+const WORN_KEYWORDS = [
+  'cloak', 'armor', 'armour', 'tunic', 'robe', 'jacket', 'coat', 'shirt',
+  'pants', 'trousers', 'boots', 'shoes', 'gloves', 'hat', 'helmet', 'scarf',
+  'belt', 'amulet', 'ring', 'necklace', 'bracelet', 'crown'
+];
+
+const WORN_REGEX = new RegExp(`\\b(?:${WORN_KEYWORDS.join('|')})\\b`, 'i');
+
+const isWornItem = (name: string): boolean =>
+  WORN_REGEX.test(name);
+
+const getPropDisplayName = (prop: RenderProp, visualBible?: VisualBible): string =>
+  visualBible?.props?.[prop.name] ?? prop.name;
+
+export const resolveRenderProps = (state: GameState): RenderProp[] => {
+  const { renderSpecification, inventory } = state;
+  const explicit = renderSpecification?.props ?? [];
+  const byName = new Map(explicit.map(p => [p.name.toLowerCase(), p]));
+  const resolved: RenderProp[] = [...explicit];
+  for (const item of inventory ?? []) {
+    if (byName.has(item.toLowerCase())) continue;
+    resolved.push({
+      name: item,
+      state: isWornItem(item) ? 'worn' : 'inventory_not_visible'
+    });
+  }
+  return resolved;
+};
+
+export const buildImagePrompt = (state: GameState, previousState?: GameState): string => {
+  const { renderSpecification, visualBible, protagonistVisualDescription, visualPrompt } = state;
+  if (!renderSpecification) {
+    return visualPrompt;
+  }
+
+  const parts: string[] = [];
+
+  if (previousState) {
+    parts.push(`Previous scene: ${buildImagePrompt(previousState)}`);
+  }
+
+  const protagonist = visualBible?.protagonist ?? protagonistVisualDescription;
+  if (protagonist) {
+    parts.push(`Protagonist: ${protagonist}`);
+  }
+
+  const characterDescriptions = (renderSpecification.characters ?? [])
+    .map(c => (c.pose ? `${c.description} (${c.pose})` : c.description))
+    .filter(Boolean);
+  if (characterDescriptions.length) {
+    parts.push(`Also present: ${characterDescriptions.join('; ')}`);
+  }
+
+  const resolvedProps = resolveRenderProps(state);
+  const wardrobe = resolvedProps.filter(p => p.state === 'worn');
+  const visibleProps = resolvedProps.filter(p => p.state !== 'worn' && p.state !== 'inventory_not_visible');
+
+  if (wardrobe.length) {
+    parts.push(`Wardrobe: ${wardrobe.map(p => getPropDisplayName(p, visualBible)).join(', ')}`);
+  }
+
+  if (visibleProps.length) {
+    const propDesc = visibleProps.map(p => {
+      const phrase = PROP_STATE_PHRASE[p.state] ?? p.state;
+      return `${getPropDisplayName(p, visualBible)}, ${phrase}`;
+    }).join('; ');
+    parts.push(`Props: ${propDesc}`);
+  }
+
+  const location = visualBible?.locations?.[renderSpecification.location] ?? renderSpecification.location;
+  if (location) {
+    parts.push(`Location: ${location}`);
+  }
+
+  if (renderSpecification.camera) {
+    parts.push(`Camera: ${renderSpecification.camera}`);
+  }
+  if (renderSpecification.mood) {
+    parts.push(`Mood: ${renderSpecification.mood}`);
+  }
+  if (renderSpecification.changes?.length) {
+    parts.push(`Changes from last beat: ${renderSpecification.changes.join('. ')}`);
+  }
+
+  return parts.join('. ') || visualPrompt;
+};
+
+export const validateVisualPrompt = (state: GameState): string[] => {
+  const { visualPrompt, renderSpecification, visualBible, protagonistVisualDescription } = state;
+  if (!visualPrompt || !renderSpecification) {
+    return [];
+  }
+
+  const warnings: string[] = [];
+  const target = visualPrompt.toLowerCase();
+
+  const check = (label: string, term: string) => {
+    if (term && !target.includes(term.toLowerCase())) {
+      warnings.push(`${label} missing from visualPrompt: ${term}`);
+    }
+  };
+
+  const protagonist = visualBible?.protagonist ?? protagonistVisualDescription;
+  if (protagonist) {
+    check('Protagonist', protagonist);
+  }
+
+  for (const char of renderSpecification.characters ?? []) {
+    const name = char.name;
+    const desc = char.description;
+    if (name && desc) {
+      const namePresent = target.includes(name.toLowerCase());
+      const descPresent = target.includes(desc.toLowerCase());
+      if (!namePresent && !descPresent) {
+        warnings.push(`Character missing from visualPrompt: ${name} / ${desc}`);
+      }
+    } else if (name || desc) {
+      check('Character', name || desc);
+    }
+  }
+
+  for (const prop of resolveRenderProps(state)) {
+    if (prop.state === 'inventory_not_visible') continue;
+    const display = getPropDisplayName(prop, visualBible);
+    const namePresent = target.includes(prop.name.toLowerCase());
+    const displayPresent = display !== prop.name && target.includes(display.toLowerCase());
+    if (!namePresent && !displayPresent) {
+      warnings.push(`Prop missing from visualPrompt: ${prop.name}`);
+    }
+  }
+
+  if (renderSpecification.location) {
+    check('Location', renderSpecification.location);
+  }
+
+  return warnings;
+};
 
 export const SUPPORTED_LANGUAGES = [
   'English',
@@ -112,7 +258,7 @@ export const buildStoryPrompt = ({
   const languageDirective = getStoryDirective(targetLanguage, proficiency);
 
   const context = isContinuation
-    ? `Game State: ${JSON.stringify(previousState)}. Choice: "${choice}". Advance the plot. Maintain the genre, world style, language, and visual continuity. The new visualPrompt must be a faithful English summary of the new storyText, including the same characters and objects, and should not contradict the previous scene unless the plot has moved on. Keep the protagonistVisualDescription and recurringCharacters consistent unless the story explicitly changes a character's appearance.`
+    ? `Game State: ${JSON.stringify(previousState)}. Choice: "${choice}". Advance the plot. Maintain the genre, world style, language, and visual continuity. Carry the visualBible forward unchanged and update the renderSpecification for the new beat. The new visualPrompt must be a faithful English summary of the new storyText, including the same characters and objects, and should not contradict the previous scene unless the plot has moved on. Keep the protagonistVisualDescription and recurringCharacters consistent unless the story explicitly changes a character's appearance.`
     : `Start a new choose-your-own-adventure in the "${genre}" genre. ${genreStyleHint ?? ''}`;
 
   return `${context}
@@ -129,6 +275,8 @@ Return output as JSON matching the GameState schema with these fields:
 - visualPrompt: Brief, factual description of the exact scene shown in storyText, written in English even if the story is in another language. It must include the same characters, objects, and setting as the story, and must not introduce any details that are not in storyText. Do NOT include style adjectives (such as oil painting, neon, pixel art, 8-bit); the image generator will apply the appropriate style separately.
 - protagonistVisualDescription: Short, consistent visual description of the protagonist (appearance, clothing, distinctive features). Carry this forward unchanged unless the story explicitly alters the protagonist's look.
 - recurringCharacters: Array of short visual descriptions for any other characters present in this scene.
+- visualBible: A canonical catalog with these keys: protagonist (string), recurringCharacters (object mapping names to descriptions), locations (object mapping names to descriptions), and props (object mapping names to descriptions). Reuse existing entries and only add new ones when the story introduces them.
+- renderSpecification: A structured description of this beat's image with these keys: location (canonical name), camera (optional, e.g. close-up, wide shot), characters (array of {name, description, pose}), props (array of {name, state: one of held_left, held_right, worn, visible_nearby, inventory_not_visible}), changes (array of strings describing what changed since the previous beat), and mood (optional). Use the visualBible descriptions to keep the scene consistent.
 - worldStyle: "${genre}"
 - genre: "${genre}"`;
 };

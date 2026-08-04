@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { GameState, ImageSize, ChatMessage, GameHistoryItem, SaveSlot, UsageStats, AIProvider, ProficiencyLevel } from './types';
-import { buildStoryPrompt, SUPPORTED_LANGUAGES, PROFICIENCY_TIERS, EIGHTIES_VHS_STYLE } from './prompts';
+import { buildStoryPrompt, buildImagePrompt, validateVisualPrompt, SUPPORTED_LANGUAGES, PROFICIENCY_TIERS, EIGHTIES_VHS_STYLE } from './prompts';
 import { generateStoryBeat, generateImage, getChatResponse, calculateEstimatedCost, getStoredApiKey, setStoredApiKey, hasApiKey, normalizeGameState } from './aiService';
 
 const STORAGE_KEY = 'CHRONICLE_WEAVER_SAVES_V2';
@@ -298,20 +298,18 @@ const App: React.FC = () => {
     }
   };
 
-  const updateImage = async (state: GameState, choiceMade: string) => {
+  const updateImage = async (state: GameState, choiceMade: string, previousState?: GameState) => {
     if (textOnlyMode) {
        setLoading(false);
        return;
     }
     setImageLoading(true);
     try {
-      const characterContext = [
-        state.protagonistVisualDescription && `Protagonist: ${state.protagonistVisualDescription}`,
-        ...(state.recurringCharacters || []).map(desc => `Also present: ${desc}`),
-      ].filter(Boolean).join('. ');
-      const imagePrompt = characterContext
-        ? `${characterContext}. Scene: ${state.visualPrompt}`
-        : state.visualPrompt;
+      const imagePrompt = buildImagePrompt(state, previousState);
+      const warnings = validateVisualPrompt(state);
+      if (warnings.length) {
+        console.warn('Visual continuity warnings:', warnings);
+      }
 
       const response = await generateImage(imagePrompt, state.worldStyle, selectedProvider, imageQuality);
       if (response.data) {
@@ -352,12 +350,13 @@ const App: React.FC = () => {
         genre: gameState.genre,
         worldStyle: gameState.worldStyle,
         protagonistVisualDescription: gameState.protagonistVisualDescription,
-        recurringCharacters: gameState.recurringCharacters
+        recurringCharacters: gameState.recurringCharacters,
+        visualBible: gameState.visualBible
       });
       setGameState(nextState);
       updateUsage(response.usage.inputTokens, response.usage.outputTokens, 0, 0, selectedProvider);
       if (!textOnlyMode) {
-        await updateImage(nextState, choice);
+        await updateImage(nextState, choice, gameState);
       } else {
         setHistory(prev => [{ text: nextState.storyText, choice: choice, state: nextState }, ...prev]);
         setLoading(false);

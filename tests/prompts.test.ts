@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildStoryPrompt, buildChatSystemInstruction, ProficiencyLevel, SUPPORTED_LANGUAGES } from '../prompts.ts';
+import { buildStoryPrompt, buildImagePrompt, resolveRenderProps, validateVisualPrompt, buildChatSystemInstruction, ProficiencyLevel, SUPPORTED_LANGUAGES } from '../prompts.ts';
 import { GameState } from '../types.ts';
 
 describe('buildStoryPrompt', () => {
@@ -133,5 +133,263 @@ describe('buildChatSystemInstruction', () => {
     expect(instruction).toContain('intermediate learner');
     expect(instruction).toContain('Spanish quest');
     expect(instruction).toContain('map');
+  });
+});
+
+describe('buildImagePrompt', () => {
+  it('should fall back to visualPrompt when no renderSpecification is provided', () => {
+    const state: GameState = {
+      storyText: 'A test scene.',
+      choices: [],
+      inventory: [],
+      currentQuest: 'Quest',
+      visualPrompt: 'A dark forest',
+      worldStyle: 'fantasy',
+      genre: 'Fantasy',
+      targetLanguage: 'English',
+      proficiency: ProficiencyLevel.BEGINNER,
+    };
+    expect(buildImagePrompt(state)).toBe('A dark forest');
+  });
+
+  it('should compile an image prompt from the renderSpecification', () => {
+    const state: GameState = {
+      storyText: 'A test scene.',
+      choices: [],
+      inventory: ['lantern'],
+      currentQuest: 'Quest',
+      visualPrompt: 'A dark forest',
+      worldStyle: 'Fantasy',
+      genre: 'Fantasy',
+      targetLanguage: 'English',
+      proficiency: ProficiencyLevel.BEGINNER,
+      visualBible: {
+        protagonist: 'A young woman with a silver cloak',
+        recurringCharacters: {},
+        locations: { 'old forest': 'A twisted, moss-covered forest with crooked oaks' },
+        props: {}
+      },
+      renderSpecification: {
+        location: 'old forest',
+        characters: [
+          { name: 'Lyra', description: 'A young woman with a silver cloak', pose: 'standing alert' },
+          { description: 'A raven perched on a branch' }
+        ],
+        props: [
+          { name: 'lantern', state: 'held_right' },
+          { name: 'dagger', state: 'worn' },
+          { name: 'map', state: 'inventory_not_visible' }
+        ],
+        changes: ['The moon has risen', 'A raven has landed'],
+        mood: 'tense'
+      }
+    };
+    const prompt = buildImagePrompt(state);
+    expect(prompt).toContain('Protagonist: A young woman with a silver cloak');
+    expect(prompt).toContain('A young woman with a silver cloak (standing alert)');
+    expect(prompt).toContain('A raven perched on a branch');
+    expect(prompt).toContain('Props:');
+    expect(prompt).toContain('lantern, held in the right hand');
+    expect(prompt).toContain('Wardrobe:');
+    expect(prompt).toContain('dagger');
+    expect(prompt).not.toContain('dagger, worn');
+    expect(prompt).not.toContain('map');
+    expect(prompt).toContain('Location: A twisted, moss-covered forest with crooked oaks');
+    expect(prompt).toContain('Mood: tense');
+    expect(prompt).toContain('Changes from last beat');
+  });
+
+  it('should ask the story prompt to emit visualBible and renderSpecification', () => {
+    const prompt = buildStoryPrompt({ genre: 'Fantasy', targetLanguage: 'English', proficiency: ProficiencyLevel.BEGINNER });
+    expect(prompt).toContain('visualBible');
+    expect(prompt).toContain('renderSpecification');
+    expect(prompt).toContain('held_left');
+    expect(prompt).toContain('inventory_not_visible');
+  });
+
+  it('should include the previous scene when provided', () => {
+    const previous: GameState = {
+      storyText: 'You are in a tavern.',
+      choices: [],
+      inventory: [],
+      currentQuest: 'Quest',
+      visualPrompt: 'A dark tavern',
+      worldStyle: 'fantasy',
+      genre: 'Fantasy',
+      targetLanguage: 'English',
+      proficiency: ProficiencyLevel.BEGINNER,
+      renderSpecification: {
+        location: 'tavern',
+        characters: [],
+        props: [],
+        changes: []
+      },
+      visualBible: {
+        protagonist: 'A cloaked figure',
+        recurringCharacters: {},
+        locations: { 'tavern': 'A smoky tavern' },
+        props: {}
+      }
+    };
+    const current: GameState = {
+      storyText: 'You leave the tavern.',
+      choices: [],
+      inventory: [],
+      currentQuest: 'Quest',
+      visualPrompt: 'A forest path',
+      worldStyle: 'fantasy',
+      genre: 'Fantasy',
+      targetLanguage: 'English',
+      proficiency: ProficiencyLevel.BEGINNER,
+      renderSpecification: {
+        location: 'forest',
+        characters: [],
+        props: [],
+        changes: ['You leave the tavern']
+      },
+      visualBible: {
+        protagonist: 'A cloaked figure',
+        recurringCharacters: {},
+        locations: { 'forest': 'A forest path', 'tavern': 'A smoky tavern' },
+        props: {}
+      }
+    };
+    const prompt = buildImagePrompt(current, previous);
+    expect(prompt).toContain('Previous scene:');
+    expect(prompt).toContain('A smoky tavern');
+    expect(prompt).toContain('A forest path');
+  });
+});
+
+describe('validateVisualPrompt', () => {
+  const baseState: GameState = {
+    storyText: 'A test scene.',
+    choices: [],
+    inventory: [],
+    currentQuest: 'Quest',
+    visualPrompt: 'A young woman with a silver cloak stands in an old forest holding a lantern and a raven perched on a branch',
+    worldStyle: 'fantasy',
+    genre: 'Fantasy',
+    targetLanguage: 'English',
+    proficiency: ProficiencyLevel.BEGINNER,
+    visualBible: {
+      protagonist: 'A young woman with a silver cloak',
+      recurringCharacters: {},
+      locations: { 'old forest': 'A twisted forest' },
+      props: {}
+    },
+    renderSpecification: {
+      location: 'old forest',
+      characters: [
+        { name: 'Lyra', description: 'A young woman with a silver cloak' },
+        { description: 'A raven perched on a branch' }
+      ],
+      props: [
+        { name: 'lantern', state: 'held_right' },
+        { name: 'map', state: 'inventory_not_visible' }
+      ],
+      changes: []
+    }
+  };
+
+  it('returns an empty array when everything is present', () => {
+    expect(validateVisualPrompt(baseState)).toEqual([]);
+  });
+
+  it('returns warnings for missing elements', () => {
+    const state: GameState = {
+      ...baseState,
+      visualPrompt: 'A mysterious scene'
+    };
+    const warnings = validateVisualPrompt(state);
+    expect(warnings.some(w => w.includes('Protagonist'))).toBe(true);
+    expect(warnings.some(w => w.includes('lantern'))).toBe(true);
+    expect(warnings.some(w => w.includes('old forest'))).toBe(true);
+  });
+
+  it('ignores props marked as inventory_not_visible', () => {
+    const state: GameState = {
+      ...baseState,
+      visualPrompt: baseState.visualPrompt.replace('lantern', '')
+    };
+    const warnings = validateVisualPrompt(state);
+    expect(warnings.some(w => w.includes('map'))).toBe(false);
+    expect(warnings.some(w => w.includes('lantern'))).toBe(true);
+  });
+
+  it('falls back to protagonistVisualDescription when visualBible is absent', () => {
+    const state: GameState = {
+      ...baseState,
+      visualBible: undefined,
+      protagonistVisualDescription: 'A young woman with a silver cloak',
+      visualPrompt: 'A knight in armor'
+    };
+    const warnings = validateVisualPrompt(state);
+    expect(warnings.some(w => w.includes('Protagonist'))).toBe(true);
+  });
+});
+
+describe('resolveRenderProps', () => {
+  const baseState: GameState = {
+    storyText: 'A test scene.',
+    choices: [],
+    inventory: ['silver cloak', 'lantern', 'rusty key'],
+    currentQuest: 'Quest',
+    visualPrompt: 'A test',
+    worldStyle: 'fantasy',
+    genre: 'Fantasy',
+    targetLanguage: 'English',
+    proficiency: ProficiencyLevel.BEGINNER,
+    renderSpecification: {
+      location: 'old forest',
+      characters: [],
+      props: [
+        { name: 'lantern', state: 'held_right' },
+        { name: 'map', state: 'inventory_not_visible' }
+      ],
+      changes: []
+    },
+    visualBible: {
+      protagonist: 'A young woman',
+      recurringCharacters: {},
+      locations: {},
+      props: {
+        'silver cloak': 'A shimmering silver cloak',
+      }
+    }
+  };
+
+  it('preserves explicit props from the renderSpecification', () => {
+    const props = resolveRenderProps(baseState);
+    expect(props.some(p => p.name === 'lantern' && p.state === 'held_right')).toBe(true);
+    expect(props.some(p => p.name === 'map' && p.state === 'inventory_not_visible')).toBe(true);
+  });
+
+  it('does not duplicate items already in the renderSpecification', () => {
+    const props = resolveRenderProps(baseState);
+    expect(props.filter(p => p.name.toLowerCase() === 'lantern').length).toBe(1);
+  });
+
+  it('classifies wearable inventory as worn', () => {
+    const props = resolveRenderProps(baseState);
+    const cloak = props.find(p => p.name === 'silver cloak');
+    expect(cloak?.state).toBe('worn');
+  });
+
+  it('hides non-wearable inventory by default', () => {
+    const props = resolveRenderProps(baseState);
+    const key = props.find(p => p.name === 'rusty key');
+    expect(key?.state).toBe('inventory_not_visible');
+  });
+
+  it('does not misclassify words that merely contain a keyword', () => {
+    const state: GameState = {
+      ...baseState,
+      inventory: ['a boring sword', 'earring', 'shoestring']
+    };
+    const props = resolveRenderProps(state);
+    expect(props.find(p => p.name === 'a boring sword')?.state).toBe('inventory_not_visible');
+    expect(props.find(p => p.name === 'earring')?.state).toBe('inventory_not_visible');
+    expect(props.find(p => p.name === 'shoestring')?.state).toBe('inventory_not_visible');
   });
 });

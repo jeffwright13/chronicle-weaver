@@ -41,3 +41,53 @@ Autosaves now strip the image data from `history` and keep only the textual game
 state. Manual save slots already handle quota overflow by purging images; the
 autosave path now takes a lighter approach and logs a warning on overflow rather
 than throwing.
+
+## 2026-08-04 — Treat image generation as rendering from a visual bible
+
+The ChatGPT "Creating Comic Continuity" transcript confirmed that a text-to-image
+model is a renderer, not a world-state database. To stop visual drift, the app
+must own a structured `VisualBible` (canonical character/object/location
+references) and a per-beat `RenderSpecification`, then compile the image prompt
+from both. The previous image is only situational context, never the source of
+truth.
+
+## 2026-08-04 — Compile image prompts from VisualBible and RenderSpecification
+
+The first implementation slice adds `VisualBible` and `RenderSpecification` to
+`GameState`, instructs the story LLM to emit both in every beat, and compiles the
+final image prompt in `buildImagePrompt` from canonical descriptions plus the
+current beat's props, characters, location, camera, mood, and changes. Props
+tracked by the `RenderSpecification` include handedness and visibility.
+
+## 2026-08-04 — Add a lightweight visual-continuity validator
+
+Before the image is generated, `validateVisualPrompt` checks the LLM-generated
+`visualPrompt` against the `RenderSpecification` and `VisualBible`. It reports
+which protagonist, characters, visible props, and location are missing from the
+summary. This is a smoke test, not a hard guard, and provides early feedback on
+prompt/spec drift.
+
+## 2026-08-04 — Resolve wardrobe and equipment from inventory
+
+`resolveRenderProps` maps `GameState.inventory` through the `VisualBible` prop
+catalog to produce a complete list of `RenderProp` records for each beat. Wearable
+items (cloaks, armor, rings, etc.) are marked as `worn`; everything else defaults
+to `inventory_not_visible` unless the story explicitly places it in a hand or
+nearby. `buildImagePrompt` separates these into a `Wardrobe:` line and a `Props:`
+line, and `validateVisualPrompt` checks the resolved set against the
+`visualPrompt`.
+
+## 2026-08-04 — Gemini schema support is best-effort
+
+The Gemini SDK's `Schema` type does not support `additionalProperties`, so
+`VisualBible`'s `Record<string, string>` maps cannot be fully constrained. We
+constrain `RenderSpecification` with a nested schema and coerce `VisualBible` in
+`normalizeGameState`. Live Gemini testing has not been done for these fields;
+support is expected to work but is officially untested.
+
+## 2026-08-04 — Include previous-beat image prompt as context
+
+`buildImagePrompt` now accepts an optional previous `GameState`. When present, the
+compiled prompt for the previous beat is prepended as `Previous scene: ...`. This
+gives the image model a textual memory of the last frame without requiring extra
+storage or API calls.
