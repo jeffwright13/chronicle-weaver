@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { GameState, ImageSize, ChatMessage, GameHistoryItem, SaveSlot, UsageStats, AIProvider, ProficiencyLevel } from './types';
 import { buildStoryPrompt, SUPPORTED_LANGUAGES, PROFICIENCY_TIERS } from './prompts';
-import { generateStoryBeat, generateImage, getChatResponse, calculateEstimatedCost, getStoredApiKey, setStoredApiKey, hasApiKey } from './aiService';
+import { generateStoryBeat, generateImage, getChatResponse, calculateEstimatedCost, getStoredApiKey, setStoredApiKey, hasApiKey, normalizeGameState } from './aiService';
 
 const STORAGE_KEY = 'CHRONICLE_WEAVER_SAVES_V2';
 const DEFAULT_BUDGET_THRESHOLD = 5.00;
@@ -229,11 +229,7 @@ const App: React.FC = () => {
 
     try {
       const response = await generateStoryBeat(prompt, selectedProvider);
-      const startedState: GameState = {
-        ...response.data,
-        targetLanguage,
-        proficiency
-      };
+      const startedState = normalizeGameState(response.data, { targetLanguage, proficiency });
       setGameState(startedState);
       updateUsage(response.usage.inputTokens, response.usage.outputTokens, 0, 0, selectedProvider);
 
@@ -330,11 +326,10 @@ const App: React.FC = () => {
     });
     try {
       const response = await generateStoryBeat(prompt, selectedProvider);
-      const nextState: GameState = {
-        ...response.data,
+      const nextState = normalizeGameState(response.data, {
         targetLanguage: gameState.targetLanguage,
         proficiency: gameState.proficiency
-      };
+      });
       setGameState(nextState);
       updateUsage(response.usage.inputTokens, response.usage.outputTokens, 0, 0, selectedProvider);
       if (!textOnlyMode) {

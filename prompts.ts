@@ -109,8 +109,8 @@ IMPORTANT: Return an engaging, specific scene with vivid details. Do NOT use gen
 
 Return output as JSON matching the GameState schema with these fields:
 - storyText: A compelling scene
-- choices: 2-3 specific action choices
-- inventory: Array of items (can be empty)
+- choices: 2-3 specific action choices as plain text strings (not objects, not labels)
+- inventory: Array of item names as plain text strings (can be empty)
 - currentQuest: The current objective
 - visualPrompt: Brief description for image generation
 - worldStyle: "${genre}" style

@@ -110,7 +110,7 @@ const geminiGenerateStory = async (prompt: string): Promise<ServiceResponse<Game
 
   const metadata = response.usageMetadata;
   return {
-    data: JSON.parse(response.text || '{}') as GameState,
+    data: normalizeGameState(JSON.parse(response.text || '{}')),
     usage: {
       inputTokens: metadata?.promptTokenCount || 0,
       outputTokens: metadata?.candidatesTokenCount || 0,
@@ -172,18 +172,7 @@ const openaiGenerateStory = async (prompt: string): Promise<ServiceResponse<Game
   
   try {
     const parsed = JSON.parse(data.choices[0].message.content);
-    // Ensure all required fields are present
-    gameState = {
-      storyText: parsed.storyText || 'The story begins...',
-      choices: parsed.choices || ['Continue'],
-      inventory: parsed.inventory || [],
-      currentQuest: parsed.currentQuest || 'Unknown quest',
-      visualPrompt: parsed.visualPrompt || 'A mysterious scene',
-      worldStyle: parsed.worldStyle || 'fantasy',
-      genre: parsed.genre || 'Fantasy',
-      targetLanguage: parsed.targetLanguage || 'English',
-      proficiency: parsed.proficiency || ProficiencyLevel.BEGINNER
-    };
+    gameState = normalizeGameState(parsed);
   } catch (parseError) {
     console.error('Failed to parse OpenAI response:', parseError);
     throw new Error('Invalid response format from OpenAI');
@@ -261,18 +250,7 @@ const claudeGenerateStory = async (prompt: string): Promise<ServiceResponse<Game
   
   try {
     const parsed = JSON.parse(data.content[0].text);
-    // Ensure all required fields are present
-    gameState = {
-      storyText: parsed.storyText || 'The story begins...',
-      choices: parsed.choices || ['Continue'],
-      inventory: parsed.inventory || [],
-      currentQuest: parsed.currentQuest || 'Unknown quest',
-      visualPrompt: parsed.visualPrompt || 'A mysterious scene',
-      worldStyle: parsed.worldStyle || 'fantasy',
-      genre: parsed.genre || 'Fantasy',
-      targetLanguage: parsed.targetLanguage || 'English',
-      proficiency: parsed.proficiency || ProficiencyLevel.BEGINNER
-    };
+    gameState = normalizeGameState(parsed);
   } catch (parseError) {
     console.error('Failed to parse Claude response:', parseError);
     throw new Error('Invalid response format from Claude');
@@ -489,4 +467,44 @@ export const calculateEstimatedCost = (
   const textCost = (inputTokens * pricing.input) + (outputTokens * pricing.output);
   const imageCost = (images * pricing.image) + (premiumImages * pricing.image);
   return textCost + imageCost;
+};
+
+const coerceToStringArray = (value: unknown): string[] => {
+  if (!Array.isArray(value)) return [];
+  return value.map(item => {
+    if (typeof item === 'string') return item;
+    if (item && typeof item === 'object') {
+      const candidate = (item as any).text ?? (item as any).choice ?? (item as any).label;
+      if (candidate !== undefined) return String(candidate);
+    }
+    return String(item);
+  }).filter(s => s.length > 0);
+};
+
+const isProficiencyLevel = (value: unknown): value is ProficiencyLevel =>
+  typeof value === 'string' && Object.values(ProficiencyLevel).includes(value as ProficiencyLevel);
+
+export const normalizeGameState = (
+  raw: unknown,
+  overrides?: { targetLanguage?: string; proficiency?: ProficiencyLevel }
+): GameState => {
+  const parsed = raw as any;
+  const targetLanguage = overrides?.targetLanguage
+    ?? (typeof parsed?.targetLanguage === 'string' ? parsed.targetLanguage : 'English');
+  const proficiency = overrides?.proficiency
+    ?? (isProficiencyLevel(parsed?.proficiency) ? parsed.proficiency : ProficiencyLevel.BEGINNER);
+
+  return {
+    storyText: String(parsed?.storyText || 'The story begins...'),
+    choices: coerceToStringArray(parsed?.choices).length
+      ? coerceToStringArray(parsed?.choices)
+      : ['Continue'],
+    inventory: coerceToStringArray(parsed?.inventory),
+    currentQuest: String(parsed?.currentQuest || 'Unknown quest'),
+    visualPrompt: String(parsed?.visualPrompt || 'A mysterious scene'),
+    worldStyle: String(parsed?.worldStyle || 'fantasy'),
+    genre: String(parsed?.genre || 'Fantasy'),
+    targetLanguage,
+    proficiency
+  };
 };
