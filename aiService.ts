@@ -189,10 +189,10 @@ const openaiGenerateStory = async (prompt: string): Promise<ServiceResponse<Game
 };
 
 const openaiGenerateImage = async (prompt: string, style: string, quality: 'standard' | 'fast' = 'standard'): Promise<ServiceResponse<string | undefined>> => {
-  const fullPrompt = quality === 'fast' 
+  const fullPrompt = quality === 'fast'
     ? `Simple ${style} style: ${prompt}. Minimal detail, flat colors.`
     : `Art Style: ${style}. Scene: ${prompt}. Cinematic lighting, evocative mood.`;
-  
+
   const response = await fetch('https://api.openai.com/v1/images/generations', {
     method: 'POST',
     headers: {
@@ -200,23 +200,26 @@ const openaiGenerateImage = async (prompt: string, style: string, quality: 'stan
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
-      model: 'dall-e-3',
+      model: 'gpt-image-1',
       prompt: fullPrompt,
+      n: 1,
       size: '1024x1024',
-      quality: 'standard',
+      quality: quality === 'fast' ? 'low' : 'medium',
+      output_format: 'png',
     })
   });
 
   if (!response.ok) {
     const errorText = await response.text();
-    console.error('OpenAI API error response:', errorText); // Debug log
+    console.error('OpenAI API error response:', errorText);
     throw new Error(`OpenAI API error: ${response.statusText} - ${errorText}`);
   }
-  
+
   const data = await response.json();
-  
+  const b64 = data.data?.[0]?.b64_json;
+
   return {
-    data: data.data[0].url,
+    data: b64 ? `data:image/png;base64,${b64}` : undefined,
     usage: {
       inputTokens: 0,
       outputTokens: 0,
