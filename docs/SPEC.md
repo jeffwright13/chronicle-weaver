@@ -64,6 +64,15 @@ See `types.ts` for the canonical `GameState`, `ChatMessage`, `GameHistoryItem`,
   `protagonistVisualDescription` in `GameState` and prepend it to every image
   prompt, or ask the LLM to maintain a short visual continuity note.
 
+### Provider support
+
+- **Gemini is not officially supported for `VisualBible` / `RenderSpecification`.**
+  The Gemini SDK's `Schema` type cannot express the arbitrary `Record<string, string>`
+  maps inside `VisualBible`, so that part of the schema is left as an unconstrained
+  `OBJECT` and coerced at runtime. `RenderSpecification` does have a nested Gemini
+  schema, but it has not been smoke-tested against the live Gemini API. It should
+  work, but it is currently untested.
+
 ### Resilience
 
 - Image model and endpoint drift is a recurring risk. Add provider/model

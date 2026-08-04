@@ -77,6 +77,14 @@ nearby. `buildImagePrompt` separates these into a `Wardrobe:` line and a `Props:
 line, and `validateVisualPrompt` checks the resolved set against the
 `visualPrompt`.
 
+## 2026-08-04 — Gemini schema support is best-effort
+
+The Gemini SDK's `Schema` type does not support `additionalProperties`, so
+`VisualBible`'s `Record<string, string>` maps cannot be fully constrained. We
+constrain `RenderSpecification` with a nested schema and coerce `VisualBible` in
+`normalizeGameState`. Live Gemini testing has not been done for these fields;
+support is expected to work but is officially untested.
+
 ## 2026-08-04 — Include previous-beat image prompt as context
 
 `buildImagePrompt` now accepts an optional previous `GameState`. When present, the
