@@ -127,10 +127,12 @@ const App: React.FC = () => {
       setSaves(prevSaves => {
         const updated = prevSaves.map(s => {
           if (s.id === currentSaveId) {
-            // Optimization: Keep latest image, strip base64 from historical ones to save localstorage quota
-            const leanHistory = history.map((item, index) => ({
+            // Images are kept in React state for display but never persisted to
+            // localStorage. Base64 image data quickly exceeds the browser quota,
+            // so save slots hold only the textual game state and history.
+            const leanHistory = history.map(item => ({
               ...item,
-              imageUrl: index === 0 ? item.imageUrl : undefined
+              imageUrl: undefined
             }));
             return { 
               ...s, 
