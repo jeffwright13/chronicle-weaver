@@ -42,3 +42,30 @@
 
 See `types.ts` for the canonical `GameState`, `ChatMessage`, `GameHistoryItem`,
 `SaveSlot`, `UsageStats`, `ProficiencyLevel`, and `targetLanguage` definitions.
+
+## Known issues and future ideas
+
+### Image consistency and quality
+
+- The gpt-image-1 endpoint does not support the DALL-E 3 `style` parameter
+  (`vivid`/`natural`). Style must now be embedded in the prompt text itself.
+  The current images feel smudgy and less thematically consistent than the old
+  DALL-E 3 output. Investigate richer style prompts per genre and per-provider
+  prompt tuning.
+
+- Text/image coherence needs work. In non-English runs the visual prompt can
+  drift toward a stereotypical locale (e.g., a Spanish-language Blade Runner
+  scene being described with taco stands). The story prompt should explicitly
+  separate target language from setting: the language controls the words, the
+  genre controls the place and atmosphere.
+
+- Characters are not visually consistent across beats. A protagonist shown in
+  one image can look different in the next. Possible directions: keep a running
+  `protagonistVisualDescription` in `GameState` and prepend it to every image
+  prompt, or ask the LLM to maintain a short visual continuity note.
+
+### Resilience
+
+- Image model and endpoint drift is a recurring risk. Add provider/model
+  selection for images, centralize all API calls, and design the image prompt
+  builder so it can adapt to each provider's latest supported parameters.
