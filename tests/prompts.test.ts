@@ -381,4 +381,15 @@ describe('resolveRenderProps', () => {
     const key = props.find(p => p.name === 'rusty key');
     expect(key?.state).toBe('inventory_not_visible');
   });
+
+  it('does not misclassify words that merely contain a keyword', () => {
+    const state: GameState = {
+      ...baseState,
+      inventory: ['a boring sword', 'earring', 'shoestring']
+    };
+    const props = resolveRenderProps(state);
+    expect(props.find(p => p.name === 'a boring sword')?.state).toBe('inventory_not_visible');
+    expect(props.find(p => p.name === 'earring')?.state).toBe('inventory_not_visible');
+    expect(props.find(p => p.name === 'shoestring')?.state).toBe('inventory_not_visible');
+  });
 });

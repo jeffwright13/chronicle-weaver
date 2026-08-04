@@ -30,8 +30,10 @@ const WORN_KEYWORDS = [
   'belt', 'amulet', 'ring', 'necklace', 'bracelet', 'crown'
 ];
 
+const WORN_REGEX = new RegExp(`\\b(?:${WORN_KEYWORDS.join('|')})\\b`, 'i');
+
 const isWornItem = (name: string): boolean =>
-  WORN_KEYWORDS.some(keyword => name.toLowerCase().includes(keyword));
+  WORN_REGEX.test(name);
 
 const getPropDisplayName = (prop: RenderProp, visualBible?: VisualBible): string =>
   visualBible?.props?.[prop.name] ?? prop.name;

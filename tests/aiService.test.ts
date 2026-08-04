@@ -77,7 +77,11 @@ describe('Gemini story schema', () => {
   it('should include visualBible and renderSpecification as optional fields', () => {
     const properties = GEMINI_STORY_SCHEMA.properties;
     expect(properties.visualBible).toEqual({ type: Type.OBJECT });
-    expect(properties.renderSpecification).toEqual({ type: Type.OBJECT });
+    expect(properties.renderSpecification.type).toBe(Type.OBJECT);
+    expect(properties.renderSpecification.properties?.location).toEqual({ type: Type.STRING });
+    expect(properties.renderSpecification.properties?.props?.items?.properties?.state?.enum).toEqual([
+      'held_left', 'held_right', 'worn', 'visible_nearby', 'inventory_not_visible'
+    ]);
     expect(GEMINI_STORY_SCHEMA.required).not.toContain('visualBible');
     expect(GEMINI_STORY_SCHEMA.required).not.toContain('renderSpecification');
   });

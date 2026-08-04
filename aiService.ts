@@ -83,6 +83,51 @@ const getProviderKey = (provider: AIProvider): string => {
   return getStoredApiKey(provider);
 };
 
+const PROP_STATES: string[] = ['held_left', 'held_right', 'worn', 'visible_nearby', 'inventory_not_visible'];
+
+const isPropState = (value: unknown): value is RenderSpecification['props'][number]['state'] =>
+  typeof value === 'string' && PROP_STATES.includes(value);
+
+// VisualBible uses arbitrary string-keyed maps (Record<string, string>) for
+// recurringCharacters, locations, and props. The Gemini SDK's Schema type does
+// not support additionalProperties, so those maps cannot be fully constrained
+// in the response schema; we leave visualBible as a bare OBJECT and validate
+// and coerce the shape in normalizeGameState.
+
+export const GEMINI_RENDER_SPECIFICATION_SCHEMA = {
+  type: Type.OBJECT,
+  properties: {
+    location: { type: Type.STRING },
+    camera: { type: Type.STRING },
+    characters: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          name: { type: Type.STRING },
+          description: { type: Type.STRING },
+          pose: { type: Type.STRING }
+        },
+        required: ['description']
+      }
+    },
+    props: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          name: { type: Type.STRING },
+          state: { type: Type.STRING, enum: PROP_STATES }
+        },
+        required: ['name']
+      }
+    },
+    changes: { type: Type.ARRAY, items: { type: Type.STRING } },
+    mood: { type: Type.STRING }
+  },
+  required: ['location', 'characters', 'props', 'changes']
+};
+
 export const GEMINI_STORY_SCHEMA = {
   type: Type.OBJECT,
   properties: {
@@ -96,7 +141,7 @@ export const GEMINI_STORY_SCHEMA = {
     protagonistVisualDescription: { type: Type.STRING },
     recurringCharacters: { type: Type.ARRAY, items: { type: Type.STRING } },
     visualBible: { type: Type.OBJECT },
-    renderSpecification: { type: Type.OBJECT }
+    renderSpecification: GEMINI_RENDER_SPECIFICATION_SCHEMA
   },
   required: ["storyText", "choices", "inventory", "currentQuest", "visualPrompt", "worldStyle", "genre"]
 };
@@ -527,11 +572,6 @@ const coerceVisualBible = (value: unknown, overrides?: VisualBible): VisualBible
   };
 };
 
-const PROP_STATES: string[] = ['held_left', 'held_right', 'worn', 'visible_nearby', 'inventory_not_visible'];
-
-const isPropState = (value: unknown): value is RenderSpecification['props'][number]['state'] =>
-  typeof value === 'string' && PROP_STATES.includes(value);
-
 const coerceRenderSpecification = (value: unknown): RenderSpecification | undefined => {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
   const raw = value as Record<string, unknown>;
@@ -596,6 +636,9 @@ export const normalizeGameState = (
     ? coerceVisualBible(parsed.visualBible, overrides?.visualBible)
     : overrides?.visualBible;
   const renderSpecification = coerceRenderSpecification(parsed?.renderSpecification);
+  if (overrides !== undefined && 'visualBible' in overrides && renderSpecification === undefined) {
+    console.warn('RenderSpecification missing from continuation response; image prompt will fall back to visualPrompt');
+  }
 
   return {
     storyText: String(parsed?.storyText || 'The story begins...'),
