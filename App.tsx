@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { GameState, ImageSize, ChatMessage, GameHistoryItem, SaveSlot, UsageStats, AIProvider, ProficiencyLevel } from './types';
-import { buildStoryPrompt, buildImagePrompt, SUPPORTED_LANGUAGES, PROFICIENCY_TIERS, EIGHTIES_VHS_STYLE } from './prompts';
+import { buildStoryPrompt, buildImagePrompt, validateVisualPrompt, SUPPORTED_LANGUAGES, PROFICIENCY_TIERS, EIGHTIES_VHS_STYLE } from './prompts';
 import { generateStoryBeat, generateImage, getChatResponse, calculateEstimatedCost, getStoredApiKey, setStoredApiKey, hasApiKey, normalizeGameState } from './aiService';
 
 const STORAGE_KEY = 'CHRONICLE_WEAVER_SAVES_V2';
@@ -306,6 +306,10 @@ const App: React.FC = () => {
     setImageLoading(true);
     try {
       const imagePrompt = buildImagePrompt(state);
+      const warnings = validateVisualPrompt(state);
+      if (warnings.length) {
+        console.warn('Visual continuity warnings:', warnings);
+      }
 
       const response = await generateImage(imagePrompt, state.worldStyle, selectedProvider, imageQuality);
       if (response.data) {

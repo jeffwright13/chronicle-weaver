@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildStoryPrompt, buildImagePrompt, buildChatSystemInstruction, ProficiencyLevel, SUPPORTED_LANGUAGES } from '../prompts.ts';
+import { buildStoryPrompt, buildImagePrompt, validateVisualPrompt, buildChatSystemInstruction, ProficiencyLevel, SUPPORTED_LANGUAGES } from '../prompts.ts';
 import { GameState } from '../types.ts';
 
 describe('buildStoryPrompt', () => {
@@ -203,5 +203,73 @@ describe('buildImagePrompt', () => {
     expect(prompt).toContain('renderSpecification');
     expect(prompt).toContain('held_left');
     expect(prompt).toContain('inventory_not_visible');
+  });
+});
+
+describe('validateVisualPrompt', () => {
+  const baseState: GameState = {
+    storyText: 'A test scene.',
+    choices: [],
+    inventory: [],
+    currentQuest: 'Quest',
+    visualPrompt: 'A young woman with a silver cloak stands in an old forest holding a lantern and a raven perched on a branch',
+    worldStyle: 'fantasy',
+    genre: 'Fantasy',
+    targetLanguage: 'English',
+    proficiency: ProficiencyLevel.BEGINNER,
+    visualBible: {
+      protagonist: 'A young woman with a silver cloak',
+      recurringCharacters: {},
+      locations: { 'old forest': 'A twisted forest' },
+      props: {}
+    },
+    renderSpecification: {
+      location: 'old forest',
+      characters: [
+        { name: 'Lyra', description: 'A young woman with a silver cloak' },
+        { description: 'A raven perched on a branch' }
+      ],
+      props: [
+        { name: 'lantern', state: 'held_right' },
+        { name: 'map', state: 'inventory_not_visible' }
+      ],
+      changes: []
+    }
+  };
+
+  it('returns an empty array when everything is present', () => {
+    expect(validateVisualPrompt(baseState)).toEqual([]);
+  });
+
+  it('returns warnings for missing elements', () => {
+    const state: GameState = {
+      ...baseState,
+      visualPrompt: 'A mysterious scene'
+    };
+    const warnings = validateVisualPrompt(state);
+    expect(warnings.some(w => w.includes('Protagonist'))).toBe(true);
+    expect(warnings.some(w => w.includes('lantern'))).toBe(true);
+    expect(warnings.some(w => w.includes('old forest'))).toBe(true);
+  });
+
+  it('ignores props marked as inventory_not_visible', () => {
+    const state: GameState = {
+      ...baseState,
+      visualPrompt: baseState.visualPrompt.replace('lantern', '')
+    };
+    const warnings = validateVisualPrompt(state);
+    expect(warnings.some(w => w.includes('map'))).toBe(false);
+    expect(warnings.some(w => w.includes('lantern'))).toBe(true);
+  });
+
+  it('falls back to protagonistVisualDescription when visualBible is absent', () => {
+    const state: GameState = {
+      ...baseState,
+      visualBible: undefined,
+      protagonistVisualDescription: 'A young woman with a silver cloak',
+      visualPrompt: 'A knight in armor'
+    };
+    const warnings = validateVisualPrompt(state);
+    expect(warnings.some(w => w.includes('Protagonist'))).toBe(true);
   });
 });

@@ -70,6 +70,53 @@ export const buildImagePrompt = (state: GameState): string => {
   return parts.join('. ') || visualPrompt;
 };
 
+export const validateVisualPrompt = (state: GameState): string[] => {
+  const { visualPrompt, renderSpecification, visualBible, protagonistVisualDescription } = state;
+  if (!visualPrompt || !renderSpecification) {
+    return [];
+  }
+
+  const warnings: string[] = [];
+  const target = visualPrompt.toLowerCase();
+
+  const check = (label: string, term: string) => {
+    if (term && !target.includes(term.toLowerCase())) {
+      warnings.push(`${label} missing from visualPrompt: ${term}`);
+    }
+  };
+
+  const protagonist = visualBible?.protagonist ?? protagonistVisualDescription;
+  if (protagonist) {
+    check('Protagonist', protagonist);
+  }
+
+  for (const char of renderSpecification.characters ?? []) {
+    const name = char.name;
+    const desc = char.description;
+    if (name && desc) {
+      const namePresent = target.includes(name.toLowerCase());
+      const descPresent = target.includes(desc.toLowerCase());
+      if (!namePresent && !descPresent) {
+        warnings.push(`Character missing from visualPrompt: ${name} / ${desc}`);
+      }
+    } else if (name || desc) {
+      check('Character', name || desc);
+    }
+  }
+
+  for (const prop of renderSpecification.props ?? []) {
+    if (prop.state !== 'inventory_not_visible') {
+      check('Prop', prop.name);
+    }
+  }
+
+  if (renderSpecification.location) {
+    check('Location', renderSpecification.location);
+  }
+
+  return warnings;
+};
+
 export const SUPPORTED_LANGUAGES = [
   'English',
   'Spanish',

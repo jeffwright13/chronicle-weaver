@@ -58,3 +58,11 @@ The first implementation slice adds `VisualBible` and `RenderSpecification` to
 final image prompt in `buildImagePrompt` from canonical descriptions plus the
 current beat's props, characters, location, camera, mood, and changes. Props
 tracked by the `RenderSpecification` include handedness and visibility.
+
+## 2026-08-04 — Add a lightweight visual-continuity validator
+
+Before the image is generated, `validateVisualPrompt` checks the LLM-generated
+`visualPrompt` against the `RenderSpecification` and `VisualBible`. It reports
+which protagonist, characters, visible props, and location are missing from the
+summary. This is a smoke test, not a hard guard, and provides early feedback on
+prompt/spec drift.
