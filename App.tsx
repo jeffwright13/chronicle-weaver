@@ -304,7 +304,10 @@ const App: React.FC = () => {
     }
     setImageLoading(true);
     try {
-      const response = await generateImage(state.visualPrompt, state.worldStyle, selectedProvider, imageQuality);
+      const imageStyle = state.genre === '80s Sci-Fi Horror'
+        ? '8-bit pixel art, Atari 2600 aesthetic, grainy CRT monitor effect, retro 1980s VHS quality'
+        : state.worldStyle;
+      const response = await generateImage(state.visualPrompt, imageStyle, selectedProvider, imageQuality);
       if (response.data) {
         // Add to history for all cases after initial setup
         setHistory(prev => [{ text: state.storyText, choice: choiceMade, imageUrl: response.data, state }, ...prev]);
