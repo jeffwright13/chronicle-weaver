@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { calculateEstimatedCost } from '../aiService.ts';
+import { calculateEstimatedCost, GEMINI_STORY_SCHEMA } from '../aiService.ts';
+import { Type } from '@google/genai';
 import { AIProvider } from '../types.ts';
 
 describe('AI Service - Cost Calculation', () => {
@@ -58,5 +59,18 @@ describe('AI Provider Types', () => {
     expect(AIProvider.GEMINI).toBe('gemini');
     expect(AIProvider.OPENAI).toBe('openai');
     expect(AIProvider.CLAUDE).toBe('claude');
+  });
+});
+
+describe('Gemini story schema', () => {
+  it('should include optional character visual description fields', () => {
+    const properties = GEMINI_STORY_SCHEMA.properties;
+    expect(properties.protagonistVisualDescription).toEqual({ type: Type.STRING });
+    expect(properties.recurringCharacters).toEqual({
+      type: Type.ARRAY,
+      items: { type: Type.STRING }
+    });
+    expect(GEMINI_STORY_SCHEMA.required).not.toContain('protagonistVisualDescription');
+    expect(GEMINI_STORY_SCHEMA.required).not.toContain('recurringCharacters');
   });
 });

@@ -307,7 +307,7 @@ const App: React.FC = () => {
     try {
       const characterContext = [
         state.protagonistVisualDescription && `Protagonist: ${state.protagonistVisualDescription}`,
-        ...(state.recurringCharacters || []).map((desc, i) => `Character ${i + 2}: ${desc}`),
+        ...(state.recurringCharacters || []).map(desc => `Also present: ${desc}`),
       ].filter(Boolean).join('. ');
       const imagePrompt = characterContext
         ? `${characterContext}. Scene: ${state.visualPrompt}`
@@ -350,7 +350,9 @@ const App: React.FC = () => {
         targetLanguage: gameState.targetLanguage,
         proficiency: gameState.proficiency,
         genre: gameState.genre,
-        worldStyle: gameState.worldStyle
+        worldStyle: gameState.worldStyle,
+        protagonistVisualDescription: gameState.protagonistVisualDescription,
+        recurringCharacters: gameState.recurringCharacters
       });
       setGameState(nextState);
       updateUsage(response.usage.inputTokens, response.usage.outputTokens, 0, 0, selectedProvider);
