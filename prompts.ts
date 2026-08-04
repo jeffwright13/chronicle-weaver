@@ -112,7 +112,7 @@ export const buildStoryPrompt = ({
   const languageDirective = getStoryDirective(targetLanguage, proficiency);
 
   const context = isContinuation
-    ? `Game State: ${JSON.stringify(previousState)}. Choice: "${choice}". Advance the plot. Maintain the genre, world style, and language consistency.`
+    ? `Game State: ${JSON.stringify(previousState)}. Choice: "${choice}". Advance the plot. Maintain the genre, world style, language, and visual continuity. The new visualPrompt must be a faithful English summary of the new storyText, including the same characters and objects, and should not contradict the previous scene unless the plot has moved on.`
     : `Start a new choose-your-own-adventure in the "${genre}" genre. ${genreStyleHint ?? ''}`;
 
   return `${context}
@@ -126,7 +126,7 @@ Return output as JSON matching the GameState schema with these fields:
 - choices: 2-3 specific action choices as plain text strings (not objects, not labels)
 - inventory: Array of item names as plain text strings (can be empty)
 - currentQuest: The current objective
-- visualPrompt: Brief description for image generation. Keep this a plain scene description only; do NOT include style adjectives (such as oil painting, neon, pixel art, 8-bit). The image generator will apply the appropriate style separately.
+- visualPrompt: Brief, factual description of the exact scene shown in storyText, written in English even if the story is in another language. It must include the same characters, objects, and setting as the story, and must not introduce any details that are not in storyText. Do NOT include style adjectives (such as oil painting, neon, pixel art, 8-bit); the image generator will apply the appropriate style separately.
 - worldStyle: "${genre}"
 - genre: "${genre}"`;
 };

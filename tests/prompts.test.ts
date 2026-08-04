@@ -66,6 +66,31 @@ describe('buildStoryPrompt', () => {
     const prompt = buildStoryPrompt({ genre: '80s Sci-Fi Horror', targetLanguage: 'English', proficiency: ProficiencyLevel.BEGINNER, genreStyleHint: hint });
     expect(prompt).toContain('Use pixel art style.');
   });
+
+  it('should require visualPrompt to be in English and match the story', () => {
+    const prompt = buildStoryPrompt({ genre: 'Fantasy', targetLanguage: 'Spanish', proficiency: ProficiencyLevel.BEGINNER });
+    expect(prompt).toContain('visualPrompt');
+    expect(prompt).toContain('English');
+    expect(prompt).toContain('same characters');
+    expect(prompt).toContain('Do NOT include style adjectives');
+  });
+
+  it('should tell continuations to maintain visual continuity', () => {
+    const previous: GameState = {
+      storyText: 'You are in a tavern.',
+      choices: ['Leave'],
+      inventory: [],
+      currentQuest: 'Find the map',
+      visualPrompt: 'A dark tavern',
+      worldStyle: 'fantasy',
+      genre: 'Fantasy',
+      targetLanguage: 'Spanish',
+      proficiency: ProficiencyLevel.BEGINNER,
+    };
+    const prompt = buildStoryPrompt({ genre: 'Fantasy', targetLanguage: 'Spanish', proficiency: ProficiencyLevel.BEGINNER, previousState: previous, choice: 'Leave' });
+    expect(prompt).toContain('visual continuity');
+    expect(prompt).toContain('same characters and objects');
+  });
 });
 
 describe('buildChatSystemInstruction', () => {
