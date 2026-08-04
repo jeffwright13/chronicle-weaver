@@ -244,6 +244,11 @@ const App: React.FC = () => {
       setGameState(startedState);
       updateUsage(response.usage.inputTokens, response.usage.outputTokens, 0, 0, selectedProvider);
 
+      if (!textOnlyMode) {
+        setImageLoading(true);
+        setLoading(false);
+      }
+
       const newSlot: SaveSlot = {
         id: newSaveId,
         name: saveName,
@@ -333,7 +338,7 @@ const App: React.FC = () => {
   };
 
   const makeChoice = async (choice: string) => {
-    if (!gameState) return;
+    if (!gameState || imageLoading || loading) return;
     setLoading(true);
     const prompt = buildStoryPrompt({
       genre: gameState.genre,
@@ -355,11 +360,12 @@ const App: React.FC = () => {
       });
       setGameState(nextState);
       updateUsage(response.usage.inputTokens, response.usage.outputTokens, 0, 0, selectedProvider);
+      setLoading(false);
       if (!textOnlyMode) {
+        setImageLoading(true);
         await updateImage(nextState, choice, gameState);
       } else {
         setHistory(prev => [{ text: nextState.storyText, choice: choice, state: nextState }, ...prev]);
-        setLoading(false);
       }
     } catch (error) {
       handleError(error);
@@ -806,7 +812,7 @@ const App: React.FC = () => {
             {!loading && gameState?.choices && (
               <div className="grid grid-cols-1 gap-5 animate-in fade-in slide-in-from-bottom-12 duration-1000">
                 {gameState.choices.map((choice, i) => (
-                  <button key={i} onClick={() => makeChoice(choice)} className={`group relative p-7 text-left rounded-[2rem] border transition-all hover:translate-x-2 active:scale-[0.98] flex items-center gap-8 ${is80sMode ? 'bg-rose-950/5 border-rose-900/30 hover:bg-rose-900/20 hover:border-rose-600' : 'bg-slate-900/30 border-slate-800/60 hover:bg-slate-800/80 hover:border-indigo-500/50 hover:shadow-xl hover:shadow-indigo-950/10'} ${getGenreFontClass()}`}>
+                  <button key={i} onClick={() => makeChoice(choice)} disabled={imageLoading || loading} className={`group relative p-7 text-left rounded-[2rem] border transition-all hover:translate-x-2 active:scale-[0.98] flex items-center gap-8 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:translate-x-0 ${is80sMode ? 'bg-rose-950/5 border-rose-900/30 hover:bg-rose-900/20 hover:border-rose-600' : 'bg-slate-900/30 border-slate-800/60 hover:bg-slate-800/80 hover:border-indigo-500/50 hover:shadow-xl hover:shadow-indigo-950/10'} ${getGenreFontClass()}`}>
                     <span className={`flex-shrink-0 w-10 h-10 rounded-2xl flex items-center justify-center text-xs font-black border transition-colors ${is80sMode ? 'bg-rose-950 border-rose-800 text-rose-500 group-hover:border-rose-400 font-80s text-[9px]' : 'bg-slate-950 border-slate-700 text-indigo-400 group-hover:border-indigo-500'}`}>{i + 1}</span>
                     <span className={`font-bold tracking-tight ${is80sMode ? 'font-80s leading-6' : ''}`} style={{ fontSize: `${fontSize * 0.9}px` }}>{applyTextCase(choice)}</span>
                     <div className={`ml-auto opacity-0 group-hover:opacity-100 transition-opacity translate-x-4 group-hover:translate-x-0 duration-300 ${is80sMode ? 'text-rose-500' : 'text-indigo-500'}`}><svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M13 7l5 5m0 0l-5 5m5-5H6"></path></svg></div>
