@@ -26,3 +26,5 @@ Thumbs.db
 # Logs
 logs/
 *.log
+firefox_console*.txt
+console_*.txt

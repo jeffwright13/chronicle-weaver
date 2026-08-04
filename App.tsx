@@ -1,7 +1,8 @@
 
 import React, { useState, useEffect, useRef } from 'react';
-import { GameState, ImageSize, ChatMessage, GameHistoryItem, SaveSlot, UsageStats, AIProvider } from './types';
-import { generateStoryBeat, generateImage, getChatResponse, calculateEstimatedCost, getStoredApiKey, setStoredApiKey, hasApiKey } from './aiService';
+import { GameState, ImageSize, ChatMessage, GameHistoryItem, SaveSlot, UsageStats, AIProvider, ProficiencyLevel } from './types';
+import { buildStoryPrompt, SUPPORTED_LANGUAGES, PROFICIENCY_TIERS, EIGHTIES_VHS_STYLE } from './prompts';
+import { generateStoryBeat, generateImage, getChatResponse, calculateEstimatedCost, getStoredApiKey, setStoredApiKey, hasApiKey, normalizeGameState } from './aiService';
 
 const STORAGE_KEY = 'CHRONICLE_WEAVER_SAVES_V2';
 const DEFAULT_BUDGET_THRESHOLD = 5.00;
@@ -48,13 +49,22 @@ const App: React.FC = () => {
   // Autosave functionality
   useEffect(() => {
     if (gameState && currentSaveId) {
+      const leanHistory = history.map(item => ({ ...item, imageUrl: undefined }));
       const autosaveData = {
         gameState,
-        history,
+        history: leanHistory,
         usageStats,
         lastSaved: Date.now()
       };
-      localStorage.setItem(`autosave_${currentSaveId}`, JSON.stringify(autosaveData));
+      try {
+        localStorage.setItem(`autosave_${currentSaveId}`, JSON.stringify(autosaveData));
+      } catch (error) {
+        if (error instanceof DOMException && error.name === 'QuotaExceededError') {
+          console.warn('Autosave failed: localStorage quota exceeded.');
+        } else {
+          throw error;
+        }
+      }
     }
   }, [gameState, history, usageStats, currentSaveId]);
 
@@ -81,13 +91,12 @@ const App: React.FC = () => {
     };
     
     const autosaves = loadAutosaves();
-    if (autosaves.length > 0) {
-      console.log('Found autosaves:', autosaves.length);
-    }
   }, []);
   const [showQuotaPanel, setShowQuotaPanel] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [selectedProvider, setSelectedProvider] = useState<AIProvider>(AIProvider.OPENAI);
+  const [targetLanguage, setTargetLanguage] = useState('English');
+  const [proficiency, setProficiency] = useState<ProficiencyLevel>(ProficiencyLevel.BEGINNER);
 
   const chatEndRef = useRef<HTMLDivElement>(null);
 
@@ -118,10 +127,12 @@ const App: React.FC = () => {
       setSaves(prevSaves => {
         const updated = prevSaves.map(s => {
           if (s.id === currentSaveId) {
-            // Optimization: Keep latest image, strip base64 from historical ones to save localstorage quota
-            const leanHistory = history.map((item, index) => ({
+            // Images are kept in React state for display but never persisted to
+            // localStorage. Base64 image data quickly exceeds the browser quota,
+            // so save slots hold only the textual game state and history.
+            const leanHistory = history.map(item => ({
               ...item,
-              imageUrl: index === 0 ? item.imageUrl : undefined
+              imageUrl: undefined
             }));
             return { 
               ...s, 
@@ -217,48 +228,40 @@ const App: React.FC = () => {
 
     let systemDirectives = "";
     if (genre === '80s Sci-Fi Horror') {
-      systemDirectives = "Visual style MUST be '8-bit pixel art, Atari 2600 aesthetic, grainy CRT monitor effect, retro 1980s VHS quality'. Narrative: 1980s mystery, analog tech, synthesizer atmosphere.";
+      systemDirectives = `Visual style MUST be '${EIGHTIES_VHS_STYLE}'. Narrative: 1980s mystery, analog tech, synthesizer atmosphere.`;
     }
 
-    const prompt = `Start a new choose-your-own-adventure in the "${genre}" genre. ${systemDirectives} 
+    const prompt = buildStoryPrompt({
+      genre,
+      targetLanguage,
+      proficiency,
+      genreStyleHint: systemDirectives
+    });
 
-IMPORTANT: Return an engaging, specific opening scene with vivid details. Do NOT use generic phrases like "The story begins..." Instead, start directly with the action and atmosphere.
-
-Return output as JSON matching the GameState schema with these fields:
-- storyText: A compelling opening scene (3-4 sentences)
-- choices: 2-3 specific action choices
-- inventory: Array of starting items (can be empty)
-- currentQuest: The main objective
-- visualPrompt: Brief description for image generation
-- worldStyle: "${genre}" style
-- genre: "${genre}"`;
-    
     try {
-      console.log('Starting game with provider:', selectedProvider); // Debug log
       const response = await generateStoryBeat(prompt, selectedProvider);
-      console.log('Initial gameState:', response.data); // Debug log
-      console.log('Story text:', response.data.storyText); // Debug log
-      setGameState(response.data);
+      const startedState = normalizeGameState(response.data, { targetLanguage, proficiency, genre, worldStyle: genre });
+      setGameState(startedState);
       updateUsage(response.usage.inputTokens, response.usage.outputTokens, 0, 0, selectedProvider);
-      
+
       const newSlot: SaveSlot = {
         id: newSaveId,
         name: saveName,
-        genre: response.data.genre,
+        genre: startedState.genre,
         lastUpdated: Date.now(),
-        gameState: response.data,
+        gameState: startedState,
         history: [],
         chatMessages: [],
         usageStats: initialUsageStats
       };
       setSaves(prev => [newSlot, ...prev]);
-      
+
       if (!textOnlyMode) {
         // Generate image but don't add story to history - let main UI show it
-        await updateImage(response.data, 'The Beginning');
+        await updateImage(startedState, 'The Beginning');
         setLoading(false); // Ensure loading is false
       } else {
-        setHistory(prev => [{ text: response.data.storyText, choice: 'Arrival', state: response.data }, ...prev]);
+        setHistory(prev => [{ text: startedState.storyText, choice: 'Arrival', state: startedState }, ...prev]);
         setLoading(false);
       }
     } catch (error) {
@@ -267,11 +270,14 @@ Return output as JSON matching the GameState schema with these fields:
   };
 
   const loadSave = (slot: SaveSlot) => {
-    setGameState(slot.gameState);
+    const normalized = normalizeGameState(slot.gameState);
+    setGameState(normalized);
     setHistory(slot.history);
     setChatMessages(slot.chatMessages);
     setUsageStats(slot.usageStats || initialUsageStats);
     setCurrentSaveId(slot.id);
+    setTargetLanguage(normalized.targetLanguage);
+    setProficiency(normalized.proficiency);
     setGameStarted(true);
   };
 
@@ -299,8 +305,10 @@ Return output as JSON matching the GameState schema with these fields:
     }
     setImageLoading(true);
     try {
-      const response = await generateImage(state.visualPrompt, state.worldStyle, selectedProvider, imageQuality);
-      console.log('Image response:', response); // Debug log
+      const imageStyle = state.genre === '80s Sci-Fi Horror'
+        ? EIGHTIES_VHS_STYLE
+        : state.worldStyle;
+      const response = await generateImage(state.visualPrompt, imageStyle, selectedProvider, imageQuality);
       if (response.data) {
         // Add to history for all cases after initial setup
         setHistory(prev => [{ text: state.storyText, choice: choiceMade, imageUrl: response.data, state }, ...prev]);
@@ -324,15 +332,27 @@ Return output as JSON matching the GameState schema with these fields:
   const makeChoice = async (choice: string) => {
     if (!gameState) return;
     setLoading(true);
-    const prompt = `Game State: ${JSON.stringify(gameState)}. Choice: "${choice}". Advance the plot. Maintain the genre consistency. Return new state in JSON.`;
+    const prompt = buildStoryPrompt({
+      genre: gameState.genre,
+      targetLanguage: gameState.targetLanguage,
+      proficiency: gameState.proficiency,
+      previousState: gameState,
+      choice
+    });
     try {
       const response = await generateStoryBeat(prompt, selectedProvider);
-      setGameState(response.data);
+      const nextState = normalizeGameState(response.data, {
+        targetLanguage: gameState.targetLanguage,
+        proficiency: gameState.proficiency,
+        genre: gameState.genre,
+        worldStyle: gameState.worldStyle
+      });
+      setGameState(nextState);
       updateUsage(response.usage.inputTokens, response.usage.outputTokens, 0, 0, selectedProvider);
       if (!textOnlyMode) {
-        await updateImage(response.data, choice);
+        await updateImage(nextState, choice);
       } else {
-        setHistory(prev => [{ text: response.data.storyText, choice: choice, state: response.data }, ...prev]);
+        setHistory(prev => [{ text: nextState.storyText, choice: choice, state: nextState }, ...prev]);
         setLoading(false);
       }
     } catch (error) {
@@ -449,6 +469,38 @@ Return output as JSON matching the GameState schema with these fields:
                         {quality.lab}
                       </button>
                     ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div className="mb-12">
+              <div className="bg-slate-950/40 border border-slate-800/60 rounded-2xl p-6">
+                <div className="flex flex-col gap-4">
+                  <div className="flex justify-between items-center">
+                    <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">LANGUAGE</span>
+                    <select
+                      value={targetLanguage}
+                      onChange={(e) => setTargetLanguage(e.target.value)}
+                      className="bg-slate-900/60 border border-slate-700 rounded-lg px-3 py-2 text-[10px] font-black text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    >
+                      {SUPPORTED_LANGUAGES.map(language => (
+                        <option key={language} value={language}>{language}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="flex justify-between items-center flex-wrap gap-2">
+                    <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">PROFICIENCY</span>
+                    <div className="flex gap-2 flex-wrap">
+                      {PROFICIENCY_TIERS.map(tier => (
+                        <button
+                          key={tier.level}
+                          onClick={() => setProficiency(tier.level)}
+                          className={`px-3 py-2 text-[10px] rounded-lg border font-black transition-all ${proficiency === tier.level ? 'bg-emerald-600 border-emerald-500 text-white' : 'border-slate-700 text-slate-500 bg-slate-900/60 hover:text-slate-300'}`}
+                        >
+                          {tier.label}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 </div>
               </div>

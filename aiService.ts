@@ -1,5 +1,6 @@
 import { GoogleGenAI, Type } from "@google/genai";
-import { GameState, ImageSize, AIProvider } from "./types";
+import { GameState, ImageSize, AIProvider, ProficiencyLevel } from "./types";
+import { buildChatSystemInstruction } from "./prompts";
 
 const PRICING = {
   GEMINI_FLASH: { input: 0.1 / 1000000, output: 0.4 / 1000000, image: 0.0008 },
@@ -109,7 +110,7 @@ const geminiGenerateStory = async (prompt: string): Promise<ServiceResponse<Game
 
   const metadata = response.usageMetadata;
   return {
-    data: JSON.parse(response.text || '{}') as GameState,
+    data: normalizeGameState(JSON.parse(response.text || '{}')),
     usage: {
       inputTokens: metadata?.promptTokenCount || 0,
       outputTokens: metadata?.candidatesTokenCount || 0,
@@ -167,21 +168,11 @@ const openaiGenerateStory = async (prompt: string): Promise<ServiceResponse<Game
   if (!response.ok) throw new Error(`OpenAI API error: ${response.statusText}`);
   
   const data = await response.json();
-  console.log('OpenAI response:', data); // Debug log
   let gameState: GameState;
   
   try {
     const parsed = JSON.parse(data.choices[0].message.content);
-    // Ensure all required fields are present
-    gameState = {
-      storyText: parsed.storyText || 'The story begins...',
-      choices: parsed.choices || ['Continue'],
-      inventory: parsed.inventory || [],
-      currentQuest: parsed.currentQuest || 'Unknown quest',
-      visualPrompt: parsed.visualPrompt || 'A mysterious scene',
-      worldStyle: parsed.worldStyle || 'fantasy',
-      genre: parsed.genre || 'Fantasy'
-    };
+    gameState = normalizeGameState(parsed);
   } catch (parseError) {
     console.error('Failed to parse OpenAI response:', parseError);
     throw new Error('Invalid response format from OpenAI');
@@ -198,10 +189,10 @@ const openaiGenerateStory = async (prompt: string): Promise<ServiceResponse<Game
 };
 
 const openaiGenerateImage = async (prompt: string, style: string, quality: 'standard' | 'fast' = 'standard'): Promise<ServiceResponse<string | undefined>> => {
-  const fullPrompt = quality === 'fast' 
+  const fullPrompt = quality === 'fast'
     ? `Simple ${style} style: ${prompt}. Minimal detail, flat colors.`
     : `Art Style: ${style}. Scene: ${prompt}. Cinematic lighting, evocative mood.`;
-  
+
   const response = await fetch('https://api.openai.com/v1/images/generations', {
     method: 'POST',
     headers: {
@@ -209,25 +200,26 @@ const openaiGenerateImage = async (prompt: string, style: string, quality: 'stan
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
-      model: 'dall-e-3',
+      model: 'gpt-image-1',
       prompt: fullPrompt,
-      size: quality === 'fast' ? '1024x1024' : '1024x1024',
-      quality: 'standard',
-      style: quality === 'fast' ? 'natural' : 'vivid'
+      n: 1,
+      size: '1024x1024',
+      quality: quality === 'fast' ? 'low' : 'medium',
+      output_format: 'png',
     })
   });
 
   if (!response.ok) {
     const errorText = await response.text();
-    console.error('OpenAI API error response:', errorText); // Debug log
+    console.error('OpenAI API error response:', errorText);
     throw new Error(`OpenAI API error: ${response.statusText} - ${errorText}`);
   }
-  
+
   const data = await response.json();
-  console.log('OpenAI image response:', data); // Debug log
-  
+  const b64 = data.data?.[0]?.b64_json;
+
   return {
-    data: data.data[0].url,
+    data: b64 ? `data:image/png;base64,${b64}` : undefined,
     usage: {
       inputTokens: 0,
       outputTokens: 0,
@@ -256,21 +248,11 @@ const claudeGenerateStory = async (prompt: string): Promise<ServiceResponse<Game
   if (!response.ok) throw new Error(`Claude API error: ${response.statusText}`);
   
   const data = await response.json();
-  console.log('Claude response:', data); // Debug log
   let gameState: GameState;
   
   try {
     const parsed = JSON.parse(data.content[0].text);
-    // Ensure all required fields are present
-    gameState = {
-      storyText: parsed.storyText || 'The story begins...',
-      choices: parsed.choices || ['Continue'],
-      inventory: parsed.inventory || [],
-      currentQuest: parsed.currentQuest || 'Unknown quest',
-      visualPrompt: parsed.visualPrompt || 'A mysterious scene',
-      worldStyle: parsed.worldStyle || 'fantasy',
-      genre: parsed.genre || 'Fantasy'
-    };
+    gameState = normalizeGameState(parsed);
   } catch (parseError) {
     console.error('Failed to parse Claude response:', parseError);
     throw new Error('Invalid response format from Claude');
@@ -371,10 +353,7 @@ export const getChatResponse = async (
         const geminiChat = geminiAi.chats.create({
           model: 'gemini-2.0-flash-exp',
           config: {
-            systemInstruction: `You are the Chronicler, a wise and helpful sidekick in this infinite adventure game. 
-            The current genre is ${gameContext.genre}. The player's quest is: ${gameContext.currentQuest}.
-            Their inventory includes: ${(gameContext.inventory || []).join(', ')}.
-            If the genre is '80s Sci-Fi Horror', speak with 80s slang like 'rad', 'bogus', or 'tubular' occasionally.`
+            systemInstruction: buildChatSystemInstruction(gameContext)
           }
         });
         const geminiResponse = await geminiChat.sendMessage({ message });
@@ -400,10 +379,7 @@ export const getChatResponse = async (
             messages: [
               {
                 role: 'system',
-                content: `You are the Chronicler, a wise and helpful sidekick in this infinite adventure game. 
-                The current genre is ${gameContext.genre}. The player's quest is: ${gameContext.currentQuest}.
-                Their inventory includes: ${(gameContext.inventory || []).join(', ')}.
-                If the genre is '80s Sci-Fi Horror', speak with 80s slang like 'rad', 'bogus', or 'tubular' occasionally.`
+                content: buildChatSystemInstruction(gameContext)
               },
               { role: 'user', content: message }
             ]
@@ -433,10 +409,7 @@ export const getChatResponse = async (
           body: JSON.stringify({
             model: 'claude-3-5-haiku-20241022',
             max_tokens: 1000,
-            system: `You are the Chronicler, a wise and helpful sidekick in this infinite adventure game. 
-            The current genre is ${gameContext.genre}. The player's quest is: ${gameContext.currentQuest}.
-            Their inventory includes: ${(gameContext.inventory || []).join(', ')}.
-            If the genre is '80s Sci-Fi Horror', speak with 80s slang like 'rad', 'bogus', or 'tubular' occasionally.`,
+            system: buildChatSystemInstruction(gameContext),
             messages: [{ role: 'user', content: message }]
           })
         });
@@ -496,4 +469,48 @@ export const calculateEstimatedCost = (
   const textCost = (inputTokens * pricing.input) + (outputTokens * pricing.output);
   const imageCost = (images * pricing.image) + (premiumImages * pricing.image);
   return textCost + imageCost;
+};
+
+const coerceToStringArray = (value: unknown): string[] => {
+  if (!Array.isArray(value)) return [];
+  return value.map(item => {
+    if (typeof item === 'string') return item;
+    if (item && typeof item === 'object') {
+      const candidate = (item as any).text ?? (item as any).choice ?? (item as any).label;
+      if (candidate !== undefined) return String(candidate);
+    }
+    return String(item);
+  }).filter(s => s.length > 0);
+};
+
+const isProficiencyLevel = (value: unknown): value is ProficiencyLevel =>
+  typeof value === 'string' && Object.values(ProficiencyLevel).includes(value as ProficiencyLevel);
+
+export const normalizeGameState = (
+  raw: unknown,
+  overrides?: { targetLanguage?: string; proficiency?: ProficiencyLevel; genre?: string; worldStyle?: string }
+): GameState => {
+  const parsed = raw as any;
+  const targetLanguage = overrides?.targetLanguage
+    ?? (typeof parsed?.targetLanguage === 'string' ? parsed.targetLanguage : undefined)
+    ?? (parsed?.spanishLevel !== undefined ? 'Spanish' : 'English');
+  const proficiency = overrides?.proficiency
+    ?? (isProficiencyLevel(parsed?.proficiency) ? parsed.proficiency : undefined)
+    ?? (isProficiencyLevel(parsed?.spanishLevel) ? parsed.spanishLevel : ProficiencyLevel.BEGINNER);
+  const genre = overrides?.genre ?? String(parsed?.genre || 'Fantasy');
+  const worldStyle = overrides?.worldStyle ?? String(parsed?.worldStyle || 'fantasy');
+  const choices = coerceToStringArray(parsed?.choices);
+  const inventory = coerceToStringArray(parsed?.inventory);
+
+  return {
+    storyText: String(parsed?.storyText || 'The story begins...'),
+    choices: choices.length ? choices : ['Continue'],
+    inventory,
+    currentQuest: String(parsed?.currentQuest || 'Unknown quest'),
+    visualPrompt: String(parsed?.visualPrompt || 'A mysterious scene'),
+    worldStyle,
+    genre,
+    targetLanguage,
+    proficiency
+  };
 };

@@ -1,0 +1,43 @@
+# Chronicle Weaver — Decision Log
+
+## 2026-08-03 — Adopt Vitest as the test runner
+
+Migrated from Jest to Vitest to match the convention in the rest of `~/coding`.
+Jest had duplicate configuration files and several empty test files. Vitest gives
+ESM-native behavior and a simpler setup with Vite.
+
+## 2026-08-03 — Centralize prompt construction in `prompts.ts`
+
+Story and chat prompts were inline in `App.tsx` and `aiService.ts`. Moving prompt
+construction into a dedicated module makes the prompts easier to unit test and
+easier to extend for language-mode features.
+
+## 2026-08-03 — Generalize from Spanish to any target language
+
+CEFR labels are accurate but not friendly for most users, and there is no reason
+to hard-code Spanish. The UI now exposes a target-language dropdown and a
+proficiency tier. The AI is given concrete grammar and vocabulary constraints for
+the selected language and level rather than relying on the label alone.
+
+## 2026-08-03 — Use a four-tier proficiency scale
+
+The initial three-tier scale (Beginner / Intermediate / Advanced) was expanded to
+four tiers with the addition of Superbeginner. This matches Dreaming Spanish /
+Dreaming French and gives a better entry point for learners without jumping to
+the full CEFR scale.
+
+## 2026-08-03 — Keep English image-generation prompts
+
+When a non-English target language is selected, the story and chat are in that
+language, but image generation prompts remain in English. Image models generally
+perform better with English prompts, and the visual style should match the genre
+regardless of the story language.
+
+## 2026-08-03 — Keep base64 images out of autosave
+
+OpenAI gpt-image-1 returns images as base64 strings. Storing those in autosave
+copied to localStorage quickly exceeds the browser's quota and crashes the app.
+Autosaves now strip the image data from `history` and keep only the textual game
+state. Manual save slots already handle quota overflow by purging images; the
+autosave path now takes a lighter approach and logs a warning on overflow rather
+than throwing.
