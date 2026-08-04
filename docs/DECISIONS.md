@@ -41,3 +41,12 @@ Autosaves now strip the image data from `history` and keep only the textual game
 state. Manual save slots already handle quota overflow by purging images; the
 autosave path now takes a lighter approach and logs a warning on overflow rather
 than throwing.
+
+## 2026-08-04 — Treat image generation as rendering from a visual bible
+
+The ChatGPT "Creating Comic Continuity" transcript confirmed that a text-to-image
+model is a renderer, not a world-state database. To stop visual drift, the app
+must own a structured `VisualBible` (canonical character/object/location
+references) and a per-beat `RenderSpecification`, then compile the image prompt
+from both. The previous image is only situational context, never the source of
+truth.

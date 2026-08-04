@@ -105,6 +105,46 @@ a `style` parameter; all style direction must be embedded in the prompt.
    `visualPrompt`; style is handled separately.
 4. Add per-genre image-prompt tests.
 
+## 4) Visual continuity architecture
+
+**Goal:** Maintain character, prop, wardrobe, and location continuity across
+successively generated beat images.
+
+**Current gap:** Each image is generated from a single, ad-hoc `visualPrompt`.
+The image model has no persistent visual state: faces, clothing, props, and
+room layouts drift between beats.
+
+**Feasibility:** Medium to high for prompt-only improvements; high complexity
+for full reference-image pipeline.
+
+**Suggested implementation:**
+
+1. Introduce a `VisualBible` in `GameState` (or a sibling record) that holds
+   canonical text descriptions for the protagonist, recurring characters,
+   recurring locations, and persistent objects/props.
+2. Have the story LLM emit a structured `RenderSpecification` per beat
+   (location, characters, pose, camera, visible props, changes since last beat)
+   instead of an image prompt.
+3. Compile the actual image prompt in code from:
+   - canonical identity references,
+   - current wardrobe/equipment,
+   - visible props and which hand holds them,
+   - the location master description,
+   - the previous beat image (as context only), and
+   - the explicit changes for this beat.
+4. Track object persistence and handedness explicitly (`held_left`,
+   `held_right`, `worn`, `visible_nearby`, `inventory_not_visible`).
+5. Add a lightweight continuity validator that compares the generated
+   `visualPrompt` against the `RenderSpecification` for obvious mismatches
+   before accepting the image.
+6. Heavier long-term: store and pass canonical reference images for the
+   protagonist, sidekicks, and key objects.
+
+**Recommended first slice:** Add the `RenderSpecification` fields and explicit
+hand/wardrobe/prop tracking to `GameState`, then build the image prompt from
+those structured records. This gives the most continuity gains for the least
+new infrastructure.
+
 ## Cost and latency
 
 Character descriptions and style phrases make prompts longer, but the cost
@@ -119,5 +159,7 @@ is worth it.
    cases.
 3. **Character and visual continuity (#1)** next — the most involved, but the
    payoff is the strongest for long campaigns.
-4. **API resiliency (#2)** last — do once the other improvements are stable so
+4. **Visual continuity architecture (#4)** next — build once the character
+   description foundation is in place.
+5. **API resiliency (#2)** last — do once the other improvements are stable so
    the abstraction is based on the real prompt structure.
