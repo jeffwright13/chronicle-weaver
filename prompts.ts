@@ -5,6 +5,17 @@ export { ProficiencyLevel };
 export const EIGHTIES_VHS_STYLE =
   '8-bit pixel art, Atari 2600 aesthetic, grainy CRT monitor effect, retro 1980s VHS quality';
 
+export const STYLE_PROMPTS: Record<string, string> = {
+  'High Fantasy': 'high fantasy oil painting, epic lighting, rich color palette, dramatic shadows',
+  'Fantasy': 'high fantasy oil painting, epic lighting, rich color palette, dramatic shadows',
+  'Cyberpunk': 'neon-lit cyberpunk cityscape, rain-slicked streets, holograms and glowing signs',
+  'Steampunk': 'Victorian steampunk world with brass gears, leather, goggles, and warm amber lighting',
+  '80s Sci-Fi Horror': EIGHTIES_VHS_STYLE,
+};
+
+export const getImageStylePrompt = (style: string): string =>
+  STYLE_PROMPTS[style] ?? `Cinematic ${style} illustration`;
+
 export const SUPPORTED_LANGUAGES = [
   'English',
   'Spanish',
@@ -115,8 +126,8 @@ Return output as JSON matching the GameState schema with these fields:
 - choices: 2-3 specific action choices as plain text strings (not objects, not labels)
 - inventory: Array of item names as plain text strings (can be empty)
 - currentQuest: The current objective
-- visualPrompt: Brief description for image generation
-- worldStyle: "${genre}" style
+- visualPrompt: Brief description for image generation. Keep this a plain scene description only; do NOT include style adjectives (such as oil painting, neon, pixel art, 8-bit). The image generator will apply the appropriate style separately.
+- worldStyle: "${genre}"
 - genre: "${genre}"`;
 };
 

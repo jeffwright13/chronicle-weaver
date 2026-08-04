@@ -1,6 +1,6 @@
 import { GoogleGenAI, Type } from "@google/genai";
 import { GameState, ImageSize, AIProvider, ProficiencyLevel } from "./types";
-import { buildChatSystemInstruction } from "./prompts";
+import { buildChatSystemInstruction, getImageStylePrompt } from "./prompts";
 
 const PRICING = {
   GEMINI_FLASH: { input: 0.1 / 1000000, output: 0.4 / 1000000, image: 0.0008 },
@@ -121,9 +121,10 @@ const geminiGenerateStory = async (prompt: string): Promise<ServiceResponse<Game
 
 const geminiGenerateImage = async (prompt: string, style: string, quality: 'standard' | 'fast' = 'standard'): Promise<ServiceResponse<string | undefined>> => {
   const ai = new GoogleGenAI({ apiKey: getProviderKey(AIProvider.GEMINI) });
+  const stylePhrase = getImageStylePrompt(style);
   const fullPrompt = quality === 'fast'
-    ? `Simple ${style} style: ${prompt}. Minimal detail, basic colors.`
-    : `Art Style: ${style}. Scene: ${prompt}. Cinematic lighting, evocative mood.`;
+    ? `Style: ${stylePhrase}. ${prompt}. Minimal detail, basic colors.`
+    : `${stylePhrase}. ${prompt}. Cinematic lighting, evocative mood.`;
   
   const response = await ai.models.generateContent({
     model: 'gemini-2.0-flash-exp',
@@ -189,9 +190,10 @@ const openaiGenerateStory = async (prompt: string): Promise<ServiceResponse<Game
 };
 
 const openaiGenerateImage = async (prompt: string, style: string, quality: 'standard' | 'fast' = 'standard'): Promise<ServiceResponse<string | undefined>> => {
+  const stylePhrase = getImageStylePrompt(style);
   const fullPrompt = quality === 'fast'
-    ? `Simple ${style} style: ${prompt}. Minimal detail, flat colors.`
-    : `Art Style: ${style}. Scene: ${prompt}. Cinematic lighting, evocative mood.`;
+    ? `Style: ${stylePhrase}. ${prompt}. Minimal detail, flat colors.`
+    : `${stylePhrase}. ${prompt}. Cinematic lighting, evocative mood.`;
 
   const response = await fetch('https://api.openai.com/v1/images/generations', {
     method: 'POST',
