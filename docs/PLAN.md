@@ -57,6 +57,26 @@ pass the previous scene image as a reference for the next. This improves
 consistency but increases cost and complexity; the character-description
 approach is the better first step.
 
+## 2) API resiliency
+
+**Goal:** Reduce the pain when image generation APIs change their parameters or
+models again.
+
+**Current gap:** The DALL-E 3 → gpt-image-1 migration shows that provider
+parameters change and that model names are not stable. The image code is not
+abstracted from these details.
+
+**Feasibility:** Medium.
+
+**Estimated effort:** Small to medium.
+
+**Suggested implementation:**
+
+1. Keep image model selection central in `generateImage`.
+2. Make the prompt/style builder provider-aware.
+3. Add a small `models/` or `image-config.ts` that lists each provider's
+   supported parameters, default model, and default response format.
+
 ## 3) Visual style consistency within a story
 
 **Goal:** Every image in a run shares the same look and feel, matching the
@@ -85,22 +105,19 @@ a `style` parameter; all style direction must be embedded in the prompt.
    `visualPrompt`; style is handled separately.
 4. Add per-genre image-prompt tests.
 
-## Cross-cutting concerns
+## Cost and latency
 
-**API resiliency:** The DALL-E 3 → gpt-image-1 migration shows that provider
-parameters change. Keep image model selection central (`generateImage`) and make
-the prompt/style builder provider-aware. Consider a `models/` config for each
-provider's supported parameters.
-
-**Cost and latency:** Character descriptions and style phrases make prompts
-longer, but the cost increase is small compared to a full image API call. The
-continuity improvement is worth it.
+Character descriptions and style phrases make prompts longer, but the cost
+increase is small compared to a full image API call. The continuity improvement
+is worth it.
 
 ## Recommended order
 
-1. **Style consistency (#3)** first — smallest lift, gives immediate visual
+1. **Visual style consistency (#3)** first — smallest lift, gives immediate visual
    improvement, and lays the groundwork for the next steps.
 2. **Image/text coherence (#0)** next — fixes the most obvious broken-immersion
    cases.
-3. **Character continuity (#1)** last — the most involved, but the payoff is the
-   strongest for long campaigns.
+3. **Character and visual continuity (#1)** next — the most involved, but the
+   payoff is the strongest for long campaigns.
+4. **API resiliency (#2)** last — do once the other improvements are stable so
+   the abstraction is based on the real prompt structure.

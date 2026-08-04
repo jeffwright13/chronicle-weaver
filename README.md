@@ -22,7 +22,7 @@ sidekick called the Chronicler.
   proficiency tiers (Superbeginner, Beginner, Intermediate, Advanced)
 - **80s Sci-Fi Horror theme** — dedicated pixel-art/CRT style and UI chrome for
   retro-horror runs
-- **Chronicler chat** — ask the in-world sidekit questions about the story
+- **Chronicler chat** — ask the in-world sidekick questions about the story
 
 ## Run locally
 
