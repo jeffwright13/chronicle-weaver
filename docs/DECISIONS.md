@@ -66,3 +66,13 @@ Before the image is generated, `validateVisualPrompt` checks the LLM-generated
 which protagonist, characters, visible props, and location are missing from the
 summary. This is a smoke test, not a hard guard, and provides early feedback on
 prompt/spec drift.
+
+## 2026-08-04 — Resolve wardrobe and equipment from inventory
+
+`resolveRenderProps` maps `GameState.inventory` through the `VisualBible` prop
+catalog to produce a complete list of `RenderProp` records for each beat. Wearable
+items (cloaks, armor, rings, etc.) are marked as `worn`; everything else defaults
+to `inventory_not_visible` unless the story explicitly places it in a hand or
+nearby. `buildImagePrompt` separates these into a `Wardrobe:` line and a `Props:`
+line, and `validateVisualPrompt` checks the resolved set against the
+`visualPrompt`.

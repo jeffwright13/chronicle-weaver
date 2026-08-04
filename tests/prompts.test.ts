@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildStoryPrompt, buildImagePrompt, validateVisualPrompt, buildChatSystemInstruction, ProficiencyLevel, SUPPORTED_LANGUAGES } from '../prompts.ts';
+import { buildStoryPrompt, buildImagePrompt, resolveRenderProps, validateVisualPrompt, buildChatSystemInstruction, ProficiencyLevel, SUPPORTED_LANGUAGES } from '../prompts.ts';
 import { GameState } from '../types.ts';
 
 describe('buildStoryPrompt', () => {
@@ -190,7 +190,9 @@ describe('buildImagePrompt', () => {
     expect(prompt).toContain('A raven perched on a branch');
     expect(prompt).toContain('Props:');
     expect(prompt).toContain('lantern, held in the right hand');
-    expect(prompt).toContain('dagger, worn');
+    expect(prompt).toContain('Wardrobe:');
+    expect(prompt).toContain('dagger');
+    expect(prompt).not.toContain('dagger, worn');
     expect(prompt).not.toContain('map');
     expect(prompt).toContain('Location: A twisted, moss-covered forest with crooked oaks');
     expect(prompt).toContain('Mood: tense');
@@ -271,5 +273,59 @@ describe('validateVisualPrompt', () => {
     };
     const warnings = validateVisualPrompt(state);
     expect(warnings.some(w => w.includes('Protagonist'))).toBe(true);
+  });
+});
+
+describe('resolveRenderProps', () => {
+  const baseState: GameState = {
+    storyText: 'A test scene.',
+    choices: [],
+    inventory: ['silver cloak', 'lantern', 'rusty key'],
+    currentQuest: 'Quest',
+    visualPrompt: 'A test',
+    worldStyle: 'fantasy',
+    genre: 'Fantasy',
+    targetLanguage: 'English',
+    proficiency: ProficiencyLevel.BEGINNER,
+    renderSpecification: {
+      location: 'old forest',
+      characters: [],
+      props: [
+        { name: 'lantern', state: 'held_right' },
+        { name: 'map', state: 'inventory_not_visible' }
+      ],
+      changes: []
+    },
+    visualBible: {
+      protagonist: 'A young woman',
+      recurringCharacters: {},
+      locations: {},
+      props: {
+        'silver cloak': 'A shimmering silver cloak',
+      }
+    }
+  };
+
+  it('preserves explicit props from the renderSpecification', () => {
+    const props = resolveRenderProps(baseState);
+    expect(props.some(p => p.name === 'lantern' && p.state === 'held_right')).toBe(true);
+    expect(props.some(p => p.name === 'map' && p.state === 'inventory_not_visible')).toBe(true);
+  });
+
+  it('does not duplicate items already in the renderSpecification', () => {
+    const props = resolveRenderProps(baseState);
+    expect(props.filter(p => p.name.toLowerCase() === 'lantern').length).toBe(1);
+  });
+
+  it('classifies wearable inventory as worn', () => {
+    const props = resolveRenderProps(baseState);
+    const cloak = props.find(p => p.name === 'silver cloak');
+    expect(cloak?.state).toBe('worn');
+  });
+
+  it('hides non-wearable inventory by default', () => {
+    const props = resolveRenderProps(baseState);
+    const key = props.find(p => p.name === 'rusty key');
+    expect(key?.state).toBe('inventory_not_visible');
   });
 });

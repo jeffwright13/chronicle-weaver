@@ -1,4 +1,4 @@
-import { GameState, ProficiencyLevel, PropState } from './types.ts';
+import { GameState, ProficiencyLevel, PropState, RenderProp, VisualBible } from './types.ts';
 
 export { ProficiencyLevel };
 
@@ -24,6 +24,33 @@ const PROP_STATE_PHRASE: Record<PropState, string> = {
   inventory_not_visible: 'not visible in this frame',
 };
 
+const WORN_KEYWORDS = [
+  'cloak', 'armor', 'armour', 'tunic', 'robe', 'jacket', 'coat', 'shirt',
+  'pants', 'trousers', 'boots', 'shoes', 'gloves', 'hat', 'helmet', 'scarf',
+  'belt', 'amulet', 'ring', 'necklace', 'bracelet', 'crown'
+];
+
+const isWornItem = (name: string): boolean =>
+  WORN_KEYWORDS.some(keyword => name.toLowerCase().includes(keyword));
+
+const getPropDisplayName = (prop: RenderProp, visualBible?: VisualBible): string =>
+  visualBible?.props?.[prop.name] ?? prop.name;
+
+export const resolveRenderProps = (state: GameState): RenderProp[] => {
+  const { renderSpecification, inventory } = state;
+  const explicit = renderSpecification?.props ?? [];
+  const byName = new Map(explicit.map(p => [p.name.toLowerCase(), p]));
+  const resolved: RenderProp[] = [...explicit];
+  for (const item of inventory ?? []) {
+    if (byName.has(item.toLowerCase())) continue;
+    resolved.push({
+      name: item,
+      state: isWornItem(item) ? 'worn' : 'inventory_not_visible'
+    });
+  }
+  return resolved;
+};
+
 export const buildImagePrompt = (state: GameState): string => {
   const { renderSpecification, visualBible, protagonistVisualDescription, visualPrompt } = state;
   if (!renderSpecification) {
@@ -43,11 +70,18 @@ export const buildImagePrompt = (state: GameState): string => {
     parts.push(`Also present: ${characterDescriptions.join('; ')}`);
   }
 
-  const visibleProps = (renderSpecification.props ?? []).filter(p => p.state !== 'inventory_not_visible');
+  const resolvedProps = resolveRenderProps(state);
+  const wardrobe = resolvedProps.filter(p => p.state === 'worn');
+  const visibleProps = resolvedProps.filter(p => p.state !== 'worn' && p.state !== 'inventory_not_visible');
+
+  if (wardrobe.length) {
+    parts.push(`Wardrobe: ${wardrobe.map(p => getPropDisplayName(p, visualBible)).join(', ')}`);
+  }
+
   if (visibleProps.length) {
     const propDesc = visibleProps.map(p => {
       const phrase = PROP_STATE_PHRASE[p.state] ?? p.state;
-      return `${p.name}, ${phrase}`;
+      return `${getPropDisplayName(p, visualBible)}, ${phrase}`;
     }).join('; ');
     parts.push(`Props: ${propDesc}`);
   }
@@ -104,9 +138,13 @@ export const validateVisualPrompt = (state: GameState): string[] => {
     }
   }
 
-  for (const prop of renderSpecification.props ?? []) {
-    if (prop.state !== 'inventory_not_visible') {
-      check('Prop', prop.name);
+  for (const prop of resolveRenderProps(state)) {
+    if (prop.state === 'inventory_not_visible') continue;
+    const display = getPropDisplayName(prop, visualBible);
+    const namePresent = target.includes(prop.name.toLowerCase());
+    const displayPresent = display !== prop.name && target.includes(display.toLowerCase());
+    if (!namePresent && !displayPresent) {
+      warnings.push(`Prop missing from visualPrompt: ${prop.name}`);
     }
   }
 
