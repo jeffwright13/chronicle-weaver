@@ -85,6 +85,14 @@ constrain `RenderSpecification` with a nested schema and coerce `VisualBible` in
 `normalizeGameState`. Live Gemini testing has not been done for these fields;
 support is expected to work but is officially untested.
 
+## 2026-08-04 — Unblur story text while images generate
+
+Image generation takes several seconds, but the story text is already readable
+as soon as the LLM returns. We now set `loading` to false once the new
+`GameState` is received and only keep `imageLoading` true while the image is
+rendering. The choice buttons remain visible but disabled during `imageLoading`,
+so users can read the beat while they wait.
+
 ## 2026-08-04 — Include previous-beat image prompt as context
 
 `buildImagePrompt` now accepts an optional previous `GameState`. When present, the
