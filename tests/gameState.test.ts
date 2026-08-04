@@ -44,4 +44,37 @@ describe('normalizeGameState', () => {
     expect(state.targetLanguage).toBe('Spanish');
     expect(state.proficiency).toBe(ProficiencyLevel.ADVANCED);
   });
+
+  it('should preserve and coerce character visual descriptions', () => {
+    const state = normalizeGameState({
+      storyText: 'A scene',
+      choices: ['A'],
+      inventory: [],
+      currentQuest: 'Quest',
+      visualPrompt: 'prompt',
+      worldStyle: 'fantasy',
+      genre: 'Fantasy',
+      protagonistVisualDescription: 'A young woman in a leather jacket',
+      recurringCharacters: [{ text: 'A tall robot' }, 'A small dog'],
+    });
+    expect(state.protagonistVisualDescription).toBe('A young woman in a leather jacket');
+    expect(state.recurringCharacters).toEqual(['A tall robot', 'A small dog']);
+  });
+
+  it('should carry forward previous character descriptions when missing', () => {
+    const state = normalizeGameState({
+      storyText: 'A scene',
+      choices: ['A'],
+      inventory: [],
+      currentQuest: 'Quest',
+      visualPrompt: 'prompt',
+      worldStyle: 'fantasy',
+      genre: 'Fantasy',
+    }, {
+      protagonistVisualDescription: 'A young woman in a leather jacket',
+      recurringCharacters: ['A tall robot'],
+    });
+    expect(state.protagonistVisualDescription).toBe('A young woman in a leather jacket');
+    expect(state.recurringCharacters).toEqual(['A tall robot']);
+  });
 });

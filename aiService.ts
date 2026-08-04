@@ -1,6 +1,6 @@
 import { GoogleGenAI, Type } from "@google/genai";
 import { GameState, ImageSize, AIProvider, ProficiencyLevel } from "./types";
-import { buildChatSystemInstruction } from "./prompts";
+import { buildChatSystemInstruction, getImageStylePrompt } from "./prompts";
 
 const PRICING = {
   GEMINI_FLASH: { input: 0.1 / 1000000, output: 0.4 / 1000000, image: 0.0008 },
@@ -83,28 +83,32 @@ const getProviderKey = (provider: AIProvider): string => {
   return getStoredApiKey(provider);
 };
 
+export const GEMINI_STORY_SCHEMA = {
+  type: Type.OBJECT,
+  properties: {
+    storyText: { type: Type.STRING },
+    choices: { type: Type.ARRAY, items: { type: Type.STRING } },
+    inventory: { type: Type.ARRAY, items: { type: Type.STRING } },
+    currentQuest: { type: Type.STRING },
+    visualPrompt: { type: Type.STRING },
+    worldStyle: { type: Type.STRING },
+    genre: { type: Type.STRING },
+    protagonistVisualDescription: { type: Type.STRING },
+    recurringCharacters: { type: Type.ARRAY, items: { type: Type.STRING } }
+  },
+  required: ["storyText", "choices", "inventory", "currentQuest", "visualPrompt", "worldStyle", "genre"]
+};
+
 // Gemini Functions
 const geminiGenerateStory = async (prompt: string): Promise<ServiceResponse<GameState>> => {
   const ai = new GoogleGenAI({ apiKey: getProviderKey(AIProvider.GEMINI) });
-  
+
   const response = await ai.models.generateContent({
     model: 'gemini-2.0-flash-exp',
     contents: prompt,
     config: {
       responseMimeType: "application/json",
-      responseSchema: {
-        type: Type.OBJECT,
-        properties: {
-          storyText: { type: Type.STRING },
-          choices: { type: Type.ARRAY, items: { type: Type.STRING } },
-          inventory: { type: Type.ARRAY, items: { type: Type.STRING } },
-          currentQuest: { type: Type.STRING },
-          visualPrompt: { type: Type.STRING },
-          worldStyle: { type: Type.STRING },
-          genre: { type: Type.STRING }
-        },
-        required: ["storyText", "choices", "inventory", "currentQuest", "visualPrompt", "worldStyle", "genre"]
-      }
+      responseSchema: GEMINI_STORY_SCHEMA
     }
   });
 
@@ -121,9 +125,10 @@ const geminiGenerateStory = async (prompt: string): Promise<ServiceResponse<Game
 
 const geminiGenerateImage = async (prompt: string, style: string, quality: 'standard' | 'fast' = 'standard'): Promise<ServiceResponse<string | undefined>> => {
   const ai = new GoogleGenAI({ apiKey: getProviderKey(AIProvider.GEMINI) });
+  const stylePhrase = getImageStylePrompt(style);
   const fullPrompt = quality === 'fast'
-    ? `Simple ${style} style: ${prompt}. Minimal detail, basic colors.`
-    : `Art Style: ${style}. Scene: ${prompt}. Cinematic lighting, evocative mood.`;
+    ? `Style: ${stylePhrase}. ${prompt}. Minimal detail, basic colors.`
+    : `${stylePhrase}. ${prompt}. Cinematic lighting, evocative mood.`;
   
   const response = await ai.models.generateContent({
     model: 'gemini-2.0-flash-exp',
@@ -189,9 +194,10 @@ const openaiGenerateStory = async (prompt: string): Promise<ServiceResponse<Game
 };
 
 const openaiGenerateImage = async (prompt: string, style: string, quality: 'standard' | 'fast' = 'standard'): Promise<ServiceResponse<string | undefined>> => {
+  const stylePhrase = getImageStylePrompt(style);
   const fullPrompt = quality === 'fast'
-    ? `Simple ${style} style: ${prompt}. Minimal detail, flat colors.`
-    : `Art Style: ${style}. Scene: ${prompt}. Cinematic lighting, evocative mood.`;
+    ? `Style: ${stylePhrase}. ${prompt}. Minimal detail, flat colors.`
+    : `${stylePhrase}. ${prompt}. Cinematic lighting, evocative mood.`;
 
   const response = await fetch('https://api.openai.com/v1/images/generations', {
     method: 'POST',
@@ -488,7 +494,7 @@ const isProficiencyLevel = (value: unknown): value is ProficiencyLevel =>
 
 export const normalizeGameState = (
   raw: unknown,
-  overrides?: { targetLanguage?: string; proficiency?: ProficiencyLevel; genre?: string; worldStyle?: string }
+  overrides?: { targetLanguage?: string; proficiency?: ProficiencyLevel; genre?: string; worldStyle?: string; protagonistVisualDescription?: string; recurringCharacters?: string[] }
 ): GameState => {
   const parsed = raw as any;
   const targetLanguage = overrides?.targetLanguage
@@ -501,6 +507,12 @@ export const normalizeGameState = (
   const worldStyle = overrides?.worldStyle ?? String(parsed?.worldStyle || 'fantasy');
   const choices = coerceToStringArray(parsed?.choices);
   const inventory = coerceToStringArray(parsed?.inventory);
+  const protagonistVisualDescription = typeof parsed?.protagonistVisualDescription === 'string'
+    ? parsed.protagonistVisualDescription
+    : overrides?.protagonistVisualDescription;
+  const recurringCharacters = parsed?.recurringCharacters !== undefined
+    ? coerceToStringArray(parsed.recurringCharacters)
+    : overrides?.recurringCharacters;
 
   return {
     storyText: String(parsed?.storyText || 'The story begins...'),
@@ -511,6 +523,8 @@ export const normalizeGameState = (
     worldStyle,
     genre,
     targetLanguage,
-    proficiency
+    proficiency,
+    protagonistVisualDescription,
+    recurringCharacters
   };
 };

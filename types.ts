@@ -28,6 +28,8 @@ export interface GameState {
   genre: string;
   targetLanguage: string;
   proficiency: ProficiencyLevel;
+  protagonistVisualDescription?: string;
+  recurringCharacters?: string[];
 }
 
 export interface ChatMessage {

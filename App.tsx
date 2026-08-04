@@ -305,10 +305,15 @@ const App: React.FC = () => {
     }
     setImageLoading(true);
     try {
-      const imageStyle = state.genre === '80s Sci-Fi Horror'
-        ? EIGHTIES_VHS_STYLE
-        : state.worldStyle;
-      const response = await generateImage(state.visualPrompt, imageStyle, selectedProvider, imageQuality);
+      const characterContext = [
+        state.protagonistVisualDescription && `Protagonist: ${state.protagonistVisualDescription}`,
+        ...(state.recurringCharacters || []).map(desc => `Also present: ${desc}`),
+      ].filter(Boolean).join('. ');
+      const imagePrompt = characterContext
+        ? `${characterContext}. Scene: ${state.visualPrompt}`
+        : state.visualPrompt;
+
+      const response = await generateImage(imagePrompt, state.worldStyle, selectedProvider, imageQuality);
       if (response.data) {
         // Add to history for all cases after initial setup
         setHistory(prev => [{ text: state.storyText, choice: choiceMade, imageUrl: response.data, state }, ...prev]);
@@ -345,7 +350,9 @@ const App: React.FC = () => {
         targetLanguage: gameState.targetLanguage,
         proficiency: gameState.proficiency,
         genre: gameState.genre,
-        worldStyle: gameState.worldStyle
+        worldStyle: gameState.worldStyle,
+        protagonistVisualDescription: gameState.protagonistVisualDescription,
+        recurringCharacters: gameState.recurringCharacters
       });
       setGameState(nextState);
       updateUsage(response.usage.inputTokens, response.usage.outputTokens, 0, 0, selectedProvider);
