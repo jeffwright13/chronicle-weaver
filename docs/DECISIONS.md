@@ -12,14 +12,19 @@ Story and chat prompts were inline in `App.tsx` and `aiService.ts`. Moving promp
 construction into a dedicated module makes the prompts easier to unit test and
 easier to extend for language-mode features.
 
-## 2026-08-03 — Spanish mode uses a simple three-level scale
+## 2026-08-03 — Generalize from Spanish to any target language
 
-CEFR labels are accurate but not friendly for most users. Spanish proficiency is
-exposed as Beginner / Intermediate / Advanced. The AI is given concrete grammar
-and vocabulary constraints for each level instead of relying on the level label
-alone.
+CEFR labels are accurate but not friendly for most users, and there is no reason
+to hard-code Spanish. The UI now exposes a target-language dropdown and a
+proficiency tier. The AI is given concrete grammar and vocabulary constraints for
+the selected language and level rather than relying on the label alone.
 
-## 2026-08-03 — Keep English image-generation prompts
+## 2026-08-03 — Use a four-tier proficiency scale
+
+The initial three-tier scale (Beginner / Intermediate / Advanced) was expanded to
+four tiers with the addition of Superbeginner. This matches Dreaming Spanish /
+Dreaming French and gives a better entry point for learners without jumping to
+the full CEFR scale.
 
 When Spanish mode is enabled, the story and chat are in Spanish, but image
 generation prompts remain in English. Image models generally perform better with

@@ -1,5 +1,5 @@
 import { GoogleGenAI, Type } from "@google/genai";
-import { GameState, ImageSize, AIProvider } from "./types";
+import { GameState, ImageSize, AIProvider, ProficiencyLevel } from "./types";
 import { buildChatSystemInstruction } from "./prompts";
 
 const PRICING = {
@@ -180,7 +180,9 @@ const openaiGenerateStory = async (prompt: string): Promise<ServiceResponse<Game
       currentQuest: parsed.currentQuest || 'Unknown quest',
       visualPrompt: parsed.visualPrompt || 'A mysterious scene',
       worldStyle: parsed.worldStyle || 'fantasy',
-      genre: parsed.genre || 'Fantasy'
+      genre: parsed.genre || 'Fantasy',
+      targetLanguage: parsed.targetLanguage || 'English',
+      proficiency: parsed.proficiency || ProficiencyLevel.BEGINNER
     };
   } catch (parseError) {
     console.error('Failed to parse OpenAI response:', parseError);
@@ -267,7 +269,9 @@ const claudeGenerateStory = async (prompt: string): Promise<ServiceResponse<Game
       currentQuest: parsed.currentQuest || 'Unknown quest',
       visualPrompt: parsed.visualPrompt || 'A mysterious scene',
       worldStyle: parsed.worldStyle || 'fantasy',
-      genre: parsed.genre || 'Fantasy'
+      genre: parsed.genre || 'Fantasy',
+      targetLanguage: parsed.targetLanguage || 'English',
+      proficiency: parsed.proficiency || ProficiencyLevel.BEGINNER
     };
   } catch (parseError) {
     console.error('Failed to parse Claude response:', parseError);

@@ -3,7 +3,7 @@
 ## Core loop
 
 1. Player lands on the start screen.
-2. Player configures AI provider, image quality, and optional Spanish mode.
+2. Player configures AI provider, image quality, target language, and proficiency.
 3. Player picks or types a genre.
 4. App calls `generateStoryBeat` to get an opening scene, choices, and a visual prompt.
 5. If image mode is on, app calls `generateImage` and displays the result.
@@ -30,15 +30,15 @@
 - Manual save slots are persisted to `localStorage`
 - Autosaves are keyed per slot
 
-### Spanish / comprehensible-input mode *(new)*
+### Language / comprehensible-input mode
 
-- Toggle on the start screen
-- Level selector: Beginner, Intermediate, Advanced
-- When enabled, all story text, choices, and Chronicler chat responses are in
-  Spanish calibrated to the selected level
+- Target-language selector on the start screen
+- Proficiency selector: Superbeginner, Beginner, Intermediate, Advanced
+- All story text, choices, and Chronicler chat responses are generated in the
+  selected language and calibrated to the selected proficiency
 - English gloss/translation overlay is on the roadmap but not implemented
 
 ## Types
 
 See `types.ts` for the canonical `GameState`, `ChatMessage`, `GameHistoryItem`,
-`SaveSlot`, `UsageStats`, and `SpanishLevel` definitions.
+`SaveSlot`, `UsageStats`, `ProficiencyLevel`, and `targetLanguage` definitions.

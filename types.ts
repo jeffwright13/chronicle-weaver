@@ -11,7 +11,8 @@ export enum ImageSize {
   K4 = '4K'
 }
 
-export enum SpanishLevel {
+export enum ProficiencyLevel {
+  SUPERBEGINNER = 'superbeginner',
   BEGINNER = 'beginner',
   INTERMEDIATE = 'intermediate',
   ADVANCED = 'advanced'
@@ -25,7 +26,8 @@ export interface GameState {
   visualPrompt: string;
   worldStyle: string;
   genre: string;
-  spanishLevel?: SpanishLevel;
+  targetLanguage: string;
+  proficiency: ProficiencyLevel;
 }
 
 export interface ChatMessage {

@@ -1,31 +1,45 @@
 import { describe, it, expect } from 'vitest';
-import { buildStoryPrompt, buildChatSystemInstruction, SpanishLevel } from '../prompts.ts';
-import { GameState, AIProvider } from '../types.ts';
+import { buildStoryPrompt, buildChatSystemInstruction, ProficiencyLevel, SUPPORTED_LANGUAGES } from '../prompts.ts';
+import { GameState } from '../types.ts';
 
 describe('buildStoryPrompt', () => {
-  it('should return an English prompt when no Spanish level is set', () => {
-    const prompt = buildStoryPrompt({ genre: 'Fantasy' });
+  it('should return an English prompt by default', () => {
+    const prompt = buildStoryPrompt({ genre: 'Fantasy', targetLanguage: 'English', proficiency: ProficiencyLevel.BEGINNER });
     expect(prompt).toContain('in the "Fantasy" genre');
     expect(prompt).toContain('Write the story and choices in English');
     expect(prompt).toContain('Return output as JSON');
   });
 
-  it('should include beginner Spanish constraints', () => {
-    const prompt = buildStoryPrompt({ genre: 'Fantasy', spanishLevel: SpanishLevel.BEGINNER });
-    expect(prompt).toContain('Spanish');
+  it('should support all supported languages', () => {
+    for (const language of SUPPORTED_LANGUAGES.filter(l => l !== 'English')) {
+      const prompt = buildStoryPrompt({ genre: 'Fantasy', targetLanguage: language, proficiency: ProficiencyLevel.INTERMEDIATE });
+      expect(prompt).toContain(language);
+      expect(prompt).toContain('intermediate learner');
+    }
+  });
+
+  it('should include superbeginner constraints', () => {
+    const prompt = buildStoryPrompt({ genre: 'Fantasy', targetLanguage: 'Spanish', proficiency: ProficiencyLevel.SUPERBEGINNER });
+    expect(prompt).toContain('superbeginner learner');
+    expect(prompt).toContain('most common words');
+  });
+
+  it('should include beginner constraints', () => {
+    const prompt = buildStoryPrompt({ genre: 'Fantasy', targetLanguage: 'Spanish', proficiency: ProficiencyLevel.BEGINNER });
+    expect(prompt).toContain('beginner learner');
     expect(prompt).toContain('present-tense');
     expect(prompt).toContain('short sentences');
   });
 
-  it('should include intermediate Spanish constraints', () => {
-    const prompt = buildStoryPrompt({ genre: 'Cyberpunk', spanishLevel: SpanishLevel.INTERMEDIATE });
+  it('should include intermediate constraints', () => {
+    const prompt = buildStoryPrompt({ genre: 'Cyberpunk', targetLanguage: 'French', proficiency: ProficiencyLevel.INTERMEDIATE });
     expect(prompt).toContain('intermediate learner');
-    expect(prompt).toContain('preterite');
+    expect(prompt).toContain('past tenses');
   });
 
-  it('should include advanced Spanish constraints', () => {
-    const prompt = buildStoryPrompt({ genre: 'Steampunk', spanishLevel: SpanishLevel.ADVANCED });
-    expect(prompt).toContain('sophisticated, natural Spanish');
+  it('should include advanced constraints', () => {
+    const prompt = buildStoryPrompt({ genre: 'Steampunk', targetLanguage: 'German', proficiency: ProficiencyLevel.ADVANCED });
+    expect(prompt).toContain('advanced learner');
     expect(prompt).toContain('subjunctive');
   });
 
@@ -38,17 +52,18 @@ describe('buildStoryPrompt', () => {
       visualPrompt: 'A dark tavern',
       worldStyle: 'fantasy',
       genre: 'Fantasy',
-      spanishLevel: SpanishLevel.BEGINNER,
+      targetLanguage: 'Spanish',
+      proficiency: ProficiencyLevel.BEGINNER,
     };
-    const prompt = buildStoryPrompt({ genre: 'Fantasy', previousState: previous, choice: 'Leave' });
+    const prompt = buildStoryPrompt({ genre: 'Fantasy', targetLanguage: 'Spanish', proficiency: ProficiencyLevel.BEGINNER, previousState: previous, choice: 'Leave' });
     expect(prompt).toContain('Choice: "Leave"');
     expect(prompt).toContain('Find the map');
-    expect(prompt).toContain('beginner');
+    expect(prompt).toContain('beginner learner');
   });
 
   it('should include a genre style hint when provided', () => {
     const hint = 'Use pixel art style.';
-    const prompt = buildStoryPrompt({ genre: '80s Sci-Fi Horror', genreStyleHint: hint });
+    const prompt = buildStoryPrompt({ genre: '80s Sci-Fi Horror', targetLanguage: 'English', proficiency: ProficiencyLevel.BEGINNER, genreStyleHint: hint });
     expect(prompt).toContain('Use pixel art style.');
   });
 });
@@ -63,6 +78,8 @@ describe('buildChatSystemInstruction', () => {
       visualPrompt: 'test',
       worldStyle: 'fantasy',
       genre: 'Fantasy',
+      targetLanguage: 'English',
+      proficiency: ProficiencyLevel.BEGINNER,
     };
     const instruction = buildChatSystemInstruction(state);
     expect(instruction).toContain('Respond in English');
@@ -78,10 +95,11 @@ describe('buildChatSystemInstruction', () => {
       visualPrompt: 'test',
       worldStyle: 'fantasy',
       genre: 'Fantasy',
-      spanishLevel: SpanishLevel.INTERMEDIATE,
+      targetLanguage: 'Spanish',
+      proficiency: ProficiencyLevel.INTERMEDIATE,
     };
     const instruction = buildChatSystemInstruction(state);
-    expect(instruction).toContain('intermediate Spanish');
+    expect(instruction).toContain('intermediate learner');
     expect(instruction).toContain('Spanish quest');
     expect(instruction).toContain('map');
   });

@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
-import { GameState, ImageSize, ChatMessage, GameHistoryItem, SaveSlot, UsageStats, AIProvider, SpanishLevel } from './types';
-import { buildStoryPrompt } from './prompts';
+import { GameState, ImageSize, ChatMessage, GameHistoryItem, SaveSlot, UsageStats, AIProvider, ProficiencyLevel } from './types';
+import { buildStoryPrompt, SUPPORTED_LANGUAGES, PROFICIENCY_TIERS } from './prompts';
 import { generateStoryBeat, generateImage, getChatResponse, calculateEstimatedCost, getStoredApiKey, setStoredApiKey, hasApiKey } from './aiService';
 
 const STORAGE_KEY = 'CHRONICLE_WEAVER_SAVES_V2';
@@ -86,8 +86,8 @@ const App: React.FC = () => {
   const [showQuotaPanel, setShowQuotaPanel] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [selectedProvider, setSelectedProvider] = useState<AIProvider>(AIProvider.OPENAI);
-  const [spanishMode, setSpanishMode] = useState(false);
-  const [spanishLevel, setSpanishLevel] = useState<SpanishLevel>(SpanishLevel.BEGINNER);
+  const [targetLanguage, setTargetLanguage] = useState('English');
+  const [proficiency, setProficiency] = useState<ProficiencyLevel>(ProficiencyLevel.BEGINNER);
 
   const chatEndRef = useRef<HTMLDivElement>(null);
 
@@ -222,7 +222,8 @@ const App: React.FC = () => {
 
     const prompt = buildStoryPrompt({
       genre,
-      spanishLevel: spanishMode ? spanishLevel : undefined,
+      targetLanguage,
+      proficiency,
       genreStyleHint: systemDirectives
     });
 
@@ -230,7 +231,8 @@ const App: React.FC = () => {
       const response = await generateStoryBeat(prompt, selectedProvider);
       const startedState: GameState = {
         ...response.data,
-        spanishLevel: spanishMode ? spanishLevel : undefined
+        targetLanguage,
+        proficiency
       };
       setGameState(startedState);
       updateUsage(response.usage.inputTokens, response.usage.outputTokens, 0, 0, selectedProvider);
@@ -266,8 +268,8 @@ const App: React.FC = () => {
     setChatMessages(slot.chatMessages);
     setUsageStats(slot.usageStats || initialUsageStats);
     setCurrentSaveId(slot.id);
-    setSpanishMode(!!slot.gameState.spanishLevel);
-    setSpanishLevel(slot.gameState.spanishLevel || SpanishLevel.BEGINNER);
+    setTargetLanguage(slot.gameState.targetLanguage || 'English');
+    setProficiency(slot.gameState.proficiency || ProficiencyLevel.BEGINNER);
     setGameStarted(true);
   };
 
@@ -321,7 +323,8 @@ const App: React.FC = () => {
     setLoading(true);
     const prompt = buildStoryPrompt({
       genre: gameState.genre,
-      spanishLevel: gameState.spanishLevel,
+      targetLanguage: gameState.targetLanguage,
+      proficiency: gameState.proficiency,
       previousState: gameState,
       choice
     });
@@ -329,7 +332,8 @@ const App: React.FC = () => {
       const response = await generateStoryBeat(prompt, selectedProvider);
       const nextState: GameState = {
         ...response.data,
-        spanishLevel: gameState.spanishLevel
+        targetLanguage: gameState.targetLanguage,
+        proficiency: gameState.proficiency
       };
       setGameState(nextState);
       updateUsage(response.usage.inputTokens, response.usage.outputTokens, 0, 0, selectedProvider);
@@ -459,36 +463,33 @@ const App: React.FC = () => {
             </div>
             <div className="mb-12">
               <div className="bg-slate-950/40 border border-slate-800/60 rounded-2xl p-6">
-                <div className="flex flex-col gap-3">
+                <div className="flex flex-col gap-4">
                   <div className="flex justify-between items-center">
-                    <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">SPANISH MODE</span>
-                    <button
-                      onClick={() => setSpanishMode(prev => !prev)}
-                      className={`px-3 py-2 text-[10px] rounded-lg border font-black transition-all ${spanishMode ? 'bg-indigo-600 border-indigo-500 text-white' : 'border-slate-700 text-slate-500 bg-slate-900/60 hover:text-slate-300'}`}
+                    <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">LANGUAGE</span>
+                    <select
+                      value={targetLanguage}
+                      onChange={(e) => setTargetLanguage(e.target.value)}
+                      className="bg-slate-900/60 border border-slate-700 rounded-lg px-3 py-2 text-[10px] font-black text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                     >
-                      {spanishMode ? 'On' : 'Off'}
-                    </button>
+                      {SUPPORTED_LANGUAGES.map(language => (
+                        <option key={language} value={language}>{language}</option>
+                      ))}
+                    </select>
                   </div>
-                  {spanishMode && (
-                    <div className="flex justify-between items-center">
-                      <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">LEVEL</span>
-                      <div className="flex gap-2">
-                        {[
-                          { val: SpanishLevel.BEGINNER, lab: 'Beginner' },
-                          { val: SpanishLevel.INTERMEDIATE, lab: 'Intermediate' },
-                          { val: SpanishLevel.ADVANCED, lab: 'Advanced' }
-                        ].map(level => (
-                          <button
-                            key={level.val}
-                            onClick={() => setSpanishLevel(level.val)}
-                            className={`px-3 py-2 text-[10px] rounded-lg border font-black transition-all ${spanishLevel === level.val ? 'bg-emerald-600 border-emerald-500 text-white' : 'border-slate-700 text-slate-500 bg-slate-900/60 hover:text-slate-300'}`}
-                          >
-                            {level.lab}
-                          </button>
-                        ))}
-                      </div>
+                  <div className="flex justify-between items-center flex-wrap gap-2">
+                    <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">PROFICIENCY</span>
+                    <div className="flex gap-2 flex-wrap">
+                      {PROFICIENCY_TIERS.map(tier => (
+                        <button
+                          key={tier.level}
+                          onClick={() => setProficiency(tier.level)}
+                          className={`px-3 py-2 text-[10px] rounded-lg border font-black transition-all ${proficiency === tier.level ? 'bg-emerald-600 border-emerald-500 text-white' : 'border-slate-700 text-slate-500 bg-slate-900/60 hover:text-slate-300'}`}
+                        >
+                          {tier.label}
+                        </button>
+                      ))}
                     </div>
-                  )}
+                  </div>
                 </div>
               </div>
             </div>

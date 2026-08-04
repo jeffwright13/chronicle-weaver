@@ -1,22 +1,86 @@
-import { GameState, SpanishLevel } from './types.ts';
+import { GameState, ProficiencyLevel } from './types.ts';
 
-export { SpanishLevel };
+export { ProficiencyLevel };
 
-export const STORY_DIRECTIVES: Record<SpanishLevel, string> = {
-  [SpanishLevel.BEGINNER]: `Write the story and choices in Spanish suitable for a beginner learner. Use high-frequency present-tense verbs, short sentences, and concrete vocabulary. Avoid subjunctive, conditional, and complex relative clauses.`,
-  [SpanishLevel.INTERMEDIATE]: `Write the story and choices in Spanish suitable for an intermediate learner. Use present and past tenses (preterite/imperfect), common idioms, and moderately varied vocabulary. You may use simple future and conditional. Keep sentences mostly short to medium.`,
-  [SpanishLevel.ADVANCED]: `Write the story and choices in sophisticated, natural Spanish. Use subjunctive, complex tenses, idioms, and nuanced vocabulary as appropriate to the genre.`,
+export const SUPPORTED_LANGUAGES = [
+  'English',
+  'Spanish',
+  'French',
+  'German',
+  'Italian',
+  'Portuguese',
+  'Dutch',
+  'Russian',
+  'Japanese',
+  'Chinese',
+  'Korean',
+  'Arabic',
+  'Hindi',
+];
+
+export interface ProficiencyTier {
+  level: ProficiencyLevel;
+  label: string;
+  storyDirective: string;
+  chatDirective: string;
+}
+
+export const PROFICIENCY_TIERS: ProficiencyTier[] = [
+  {
+    level: ProficiencyLevel.SUPERBEGINNER,
+    label: 'Superbeginner',
+    storyDirective: `Write the story and choices in the target language for a superbeginner learner. Use only the most common words, very short sentences, and simple present-tense statements. Avoid idioms, subjunctive, conditional, past tenses, and complex clauses.`,
+    chatDirective: `Respond in the target language for a superbeginner learner. Use extremely short, simple sentences and the most common, concrete words.`,
+  },
+  {
+    level: ProficiencyLevel.BEGINNER,
+    label: 'Beginner',
+    storyDirective: `Write the story and choices in the target language for a beginner learner. Use high-frequency present-tense verbs, short sentences, and concrete vocabulary. Avoid subjunctive, conditional, and complex relative clauses.`,
+    chatDirective: `Respond in the target language for a beginner learner. Keep responses short, use high-frequency words, and stick mostly to the present tense.`,
+  },
+  {
+    level: ProficiencyLevel.INTERMEDIATE,
+    label: 'Intermediate',
+    storyDirective: `Write the story and choices in the target language for an intermediate learner. Use present and past tenses, common idioms, and moderately varied vocabulary. You may use simple future and conditional. Keep sentences mostly short to medium.`,
+    chatDirective: `Respond in the target language for an intermediate learner. Use present, past, and simple future tenses. Keep the reply concise and helpful.`,
+  },
+  {
+    level: ProficiencyLevel.ADVANCED,
+    label: 'Advanced',
+    storyDirective: `Write the story and choices in the target language for an advanced learner. Use sophisticated, natural grammar including subjunctive, complex tenses, idioms, and nuanced vocabulary as appropriate to the genre.`,
+    chatDirective: `Respond in the target language for an advanced learner. Use natural, complex grammar and vocabulary matching the genre tone.`,
+  },
+];
+
+const getTier = (proficiency: ProficiencyLevel): ProficiencyTier | undefined =>
+  PROFICIENCY_TIERS.find(tier => tier.level === proficiency);
+
+const getStoryDirective = (targetLanguage: string, proficiency: ProficiencyLevel): string => {
+  if (targetLanguage === 'English') {
+    return 'Write the story and choices in English.';
+  }
+  const tier = getTier(proficiency);
+  if (!tier) {
+    return `Write the story and choices in ${targetLanguage}.`;
+  }
+  return tier.storyDirective.replace(/the target language/g, targetLanguage);
 };
 
-export const CHAT_DIRECTIVES: Record<SpanishLevel, string> = {
-  [SpanishLevel.BEGINNER]: `Respond in beginner Spanish: short, simple sentences, high-frequency words, and present tense only.`,
-  [SpanishLevel.INTERMEDIATE]: `Respond in intermediate Spanish. Use present, preterite, and imperfect tenses. Keep your reply concise and helpful.`,
-  [SpanishLevel.ADVANCED]: `Respond in advanced, natural Spanish. Use subjunctive and complex structures freely, matching the genre tone.`,
+const getChatDirective = (targetLanguage: string, proficiency: ProficiencyLevel): string => {
+  if (targetLanguage === 'English') {
+    return 'Respond in English.';
+  }
+  const tier = getTier(proficiency);
+  if (!tier) {
+    return `Respond in ${targetLanguage}.`;
+  }
+  return tier.chatDirective.replace(/the target language/g, targetLanguage);
 };
 
 interface BuildStoryPromptParams {
   genre: string;
-  spanishLevel?: SpanishLevel;
+  targetLanguage: string;
+  proficiency: ProficiencyLevel;
   genreStyleHint?: string;
   previousState?: GameState;
   choice?: string;
@@ -24,15 +88,14 @@ interface BuildStoryPromptParams {
 
 export const buildStoryPrompt = ({
   genre,
-  spanishLevel,
+  targetLanguage,
+  proficiency,
   genreStyleHint,
   previousState,
   choice,
 }: BuildStoryPromptParams): string => {
   const isContinuation = previousState !== undefined && choice !== undefined;
-  const languageDirective = spanishLevel !== undefined
-    ? STORY_DIRECTIVES[spanishLevel]
-    : 'Write the story and choices in English.';
+  const languageDirective = getStoryDirective(targetLanguage, proficiency);
 
   const context = isContinuation
     ? `Game State: ${JSON.stringify(previousState)}. Choice: "${choice}". Advance the plot. Maintain the genre, world style, and language consistency.`
@@ -55,9 +118,7 @@ Return output as JSON matching the GameState schema with these fields:
 };
 
 export const buildChatSystemInstruction = (gameContext: GameState): string => {
-  const languageDirective = gameContext.spanishLevel !== undefined
-    ? CHAT_DIRECTIVES[gameContext.spanishLevel]
-    : 'Respond in English.';
+  const languageDirective = getChatDirective(gameContext.targetLanguage, gameContext.proficiency);
 
   return `You are the Chronicler, a wise and helpful sidekick in this infinite adventure game.
 The current genre is ${gameContext.genre}. The player's quest is: ${gameContext.currentQuest}.
