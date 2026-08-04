@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { GameState, ImageSize, ChatMessage, GameHistoryItem, SaveSlot, UsageStats, AIProvider, ProficiencyLevel } from './types';
-import { buildStoryPrompt, SUPPORTED_LANGUAGES, PROFICIENCY_TIERS } from './prompts';
+import { buildStoryPrompt, SUPPORTED_LANGUAGES, PROFICIENCY_TIERS, EIGHTIES_VHS_STYLE } from './prompts';
 import { generateStoryBeat, generateImage, getChatResponse, calculateEstimatedCost, getStoredApiKey, setStoredApiKey, hasApiKey, normalizeGameState } from './aiService';
 
 const STORAGE_KEY = 'CHRONICLE_WEAVER_SAVES_V2';
@@ -228,7 +228,7 @@ const App: React.FC = () => {
 
     let systemDirectives = "";
     if (genre === '80s Sci-Fi Horror') {
-      systemDirectives = "Visual style MUST be '8-bit pixel art, Atari 2600 aesthetic, grainy CRT monitor effect, retro 1980s VHS quality'. Narrative: 1980s mystery, analog tech, synthesizer atmosphere.";
+      systemDirectives = `Visual style MUST be '${EIGHTIES_VHS_STYLE}'. Narrative: 1980s mystery, analog tech, synthesizer atmosphere.`;
     }
 
     const prompt = buildStoryPrompt({
@@ -270,13 +270,14 @@ const App: React.FC = () => {
   };
 
   const loadSave = (slot: SaveSlot) => {
-    setGameState(slot.gameState);
+    const normalized = normalizeGameState(slot.gameState);
+    setGameState(normalized);
     setHistory(slot.history);
     setChatMessages(slot.chatMessages);
     setUsageStats(slot.usageStats || initialUsageStats);
     setCurrentSaveId(slot.id);
-    setTargetLanguage(slot.gameState.targetLanguage || 'English');
-    setProficiency(slot.gameState.proficiency || ProficiencyLevel.BEGINNER);
+    setTargetLanguage(normalized.targetLanguage);
+    setProficiency(normalized.proficiency);
     setGameStarted(true);
   };
 
@@ -305,7 +306,7 @@ const App: React.FC = () => {
     setImageLoading(true);
     try {
       const imageStyle = state.genre === '80s Sci-Fi Horror'
-        ? '8-bit pixel art, Atari 2600 aesthetic, grainy CRT monitor effect, retro 1980s VHS quality'
+        ? EIGHTIES_VHS_STYLE
         : state.worldStyle;
       const response = await generateImage(state.visualPrompt, imageStyle, selectedProvider, imageQuality);
       if (response.data) {

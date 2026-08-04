@@ -492,18 +492,20 @@ export const normalizeGameState = (
 ): GameState => {
   const parsed = raw as any;
   const targetLanguage = overrides?.targetLanguage
-    ?? (typeof parsed?.targetLanguage === 'string' ? parsed.targetLanguage : 'English');
+    ?? (typeof parsed?.targetLanguage === 'string' ? parsed.targetLanguage : undefined)
+    ?? (parsed?.spanishLevel !== undefined ? 'Spanish' : 'English');
   const proficiency = overrides?.proficiency
-    ?? (isProficiencyLevel(parsed?.proficiency) ? parsed.proficiency : ProficiencyLevel.BEGINNER);
+    ?? (isProficiencyLevel(parsed?.proficiency) ? parsed.proficiency : undefined)
+    ?? (isProficiencyLevel(parsed?.spanishLevel) ? parsed.spanishLevel : ProficiencyLevel.BEGINNER);
   const genre = overrides?.genre ?? String(parsed?.genre || 'Fantasy');
   const worldStyle = overrides?.worldStyle ?? String(parsed?.worldStyle || 'fantasy');
+  const choices = coerceToStringArray(parsed?.choices);
+  const inventory = coerceToStringArray(parsed?.inventory);
 
   return {
     storyText: String(parsed?.storyText || 'The story begins...'),
-    choices: coerceToStringArray(parsed?.choices).length
-      ? coerceToStringArray(parsed?.choices)
-      : ['Continue'],
-    inventory: coerceToStringArray(parsed?.inventory),
+    choices: choices.length ? choices : ['Continue'],
+    inventory,
     currentQuest: String(parsed?.currentQuest || 'Unknown quest'),
     visualPrompt: String(parsed?.visualPrompt || 'A mysterious scene'),
     worldStyle,

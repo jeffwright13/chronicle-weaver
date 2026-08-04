@@ -2,6 +2,9 @@ import { GameState, ProficiencyLevel } from './types.ts';
 
 export { ProficiencyLevel };
 
+export const EIGHTIES_VHS_STYLE =
+  '8-bit pixel art, Atari 2600 aesthetic, grainy CRT monitor effect, retro 1980s VHS quality';
+
 export const SUPPORTED_LANGUAGES = [
   'English',
   'Spanish',
