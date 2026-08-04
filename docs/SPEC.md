@@ -1,5 +1,7 @@
 # Chronicle Weaver — Spec
 
+**Current version:** 0.2.0 (see `package.json`)
+
 ## Core loop
 
 1. Player lands on the start screen.
