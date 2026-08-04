@@ -77,4 +77,59 @@ describe('normalizeGameState', () => {
     expect(state.protagonistVisualDescription).toBe('A young woman in a leather jacket');
     expect(state.recurringCharacters).toEqual(['A tall robot']);
   });
+
+  it('should parse and preserve visualBible and renderSpecification', () => {
+    const state = normalizeGameState({
+      storyText: 'A scene',
+      choices: ['A'],
+      inventory: [],
+      currentQuest: 'Quest',
+      visualPrompt: 'prompt',
+      worldStyle: 'fantasy',
+      genre: 'Fantasy',
+      visualBible: {
+        protagonist: 'A cloaked figure',
+        recurringCharacters: { guard: 'A stern guard' },
+        locations: { tavern: 'A smoky tavern' },
+        props: { sword: 'A silver sword' }
+      },
+      renderSpecification: {
+        location: 'tavern',
+        camera: 'wide shot',
+        characters: [{ name: 'guard', description: 'A stern guard' }],
+        props: [{ name: 'sword', state: 'held_right' }],
+        changes: ['The guard has drawn his sword'],
+        mood: 'ominous'
+      }
+    });
+    expect(state.visualBible).toEqual({
+      protagonist: 'A cloaked figure',
+      recurringCharacters: { guard: 'A stern guard' },
+      locations: { tavern: 'A smoky tavern' },
+      props: { sword: 'A silver sword' }
+    });
+    expect(state.renderSpecification?.location).toBe('tavern');
+    expect(state.renderSpecification?.camera).toBe('wide shot');
+    expect(state.renderSpecification?.props[0].state).toBe('held_right');
+  });
+
+  it('should carry the visualBible forward when the new response omits it', () => {
+    const bible = {
+      protagonist: 'A cloaked figure',
+      recurringCharacters: {},
+      locations: {},
+      props: {}
+    };
+    const state = normalizeGameState({
+      storyText: 'A scene',
+      choices: ['A'],
+      inventory: [],
+      currentQuest: 'Quest',
+      visualPrompt: 'prompt',
+      worldStyle: 'fantasy',
+      genre: 'Fantasy',
+    }, { visualBible: bible });
+    expect(state.visualBible).toEqual(bible);
+    expect(state.renderSpecification).toBeUndefined();
+  });
 });

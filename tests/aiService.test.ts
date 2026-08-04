@@ -73,4 +73,12 @@ describe('Gemini story schema', () => {
     expect(GEMINI_STORY_SCHEMA.required).not.toContain('protagonistVisualDescription');
     expect(GEMINI_STORY_SCHEMA.required).not.toContain('recurringCharacters');
   });
+
+  it('should include visualBible and renderSpecification as optional fields', () => {
+    const properties = GEMINI_STORY_SCHEMA.properties;
+    expect(properties.visualBible).toEqual({ type: Type.OBJECT });
+    expect(properties.renderSpecification).toEqual({ type: Type.OBJECT });
+    expect(GEMINI_STORY_SCHEMA.required).not.toContain('visualBible');
+    expect(GEMINI_STORY_SCHEMA.required).not.toContain('renderSpecification');
+  });
 });

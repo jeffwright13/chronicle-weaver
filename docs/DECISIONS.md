@@ -50,3 +50,11 @@ must own a structured `VisualBible` (canonical character/object/location
 references) and a per-beat `RenderSpecification`, then compile the image prompt
 from both. The previous image is only situational context, never the source of
 truth.
+
+## 2026-08-04 — Compile image prompts from VisualBible and RenderSpecification
+
+The first implementation slice adds `VisualBible` and `RenderSpecification` to
+`GameState`, instructs the story LLM to emit both in every beat, and compiles the
+final image prompt in `buildImagePrompt` from canonical descriptions plus the
+current beat's props, characters, location, camera, mood, and changes. Props
+tracked by the `RenderSpecification` include handedness and visibility.

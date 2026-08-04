@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildStoryPrompt, buildChatSystemInstruction, ProficiencyLevel, SUPPORTED_LANGUAGES } from '../prompts.ts';
+import { buildStoryPrompt, buildImagePrompt, buildChatSystemInstruction, ProficiencyLevel, SUPPORTED_LANGUAGES } from '../prompts.ts';
 import { GameState } from '../types.ts';
 
 describe('buildStoryPrompt', () => {
@@ -133,5 +133,75 @@ describe('buildChatSystemInstruction', () => {
     expect(instruction).toContain('intermediate learner');
     expect(instruction).toContain('Spanish quest');
     expect(instruction).toContain('map');
+  });
+});
+
+describe('buildImagePrompt', () => {
+  it('should fall back to visualPrompt when no renderSpecification is provided', () => {
+    const state: GameState = {
+      storyText: 'A test scene.',
+      choices: [],
+      inventory: [],
+      currentQuest: 'Quest',
+      visualPrompt: 'A dark forest',
+      worldStyle: 'fantasy',
+      genre: 'Fantasy',
+      targetLanguage: 'English',
+      proficiency: ProficiencyLevel.BEGINNER,
+    };
+    expect(buildImagePrompt(state)).toBe('A dark forest');
+  });
+
+  it('should compile an image prompt from the renderSpecification', () => {
+    const state: GameState = {
+      storyText: 'A test scene.',
+      choices: [],
+      inventory: ['lantern'],
+      currentQuest: 'Quest',
+      visualPrompt: 'A dark forest',
+      worldStyle: 'Fantasy',
+      genre: 'Fantasy',
+      targetLanguage: 'English',
+      proficiency: ProficiencyLevel.BEGINNER,
+      visualBible: {
+        protagonist: 'A young woman with a silver cloak',
+        recurringCharacters: {},
+        locations: { 'old forest': 'A twisted, moss-covered forest with crooked oaks' },
+        props: {}
+      },
+      renderSpecification: {
+        location: 'old forest',
+        characters: [
+          { name: 'Lyra', description: 'A young woman with a silver cloak', pose: 'standing alert' },
+          { description: 'A raven perched on a branch' }
+        ],
+        props: [
+          { name: 'lantern', state: 'held_right' },
+          { name: 'dagger', state: 'worn' },
+          { name: 'map', state: 'inventory_not_visible' }
+        ],
+        changes: ['The moon has risen', 'A raven has landed'],
+        mood: 'tense'
+      }
+    };
+    const prompt = buildImagePrompt(state);
+    expect(prompt).toContain('Protagonist: A young woman with a silver cloak');
+    expect(prompt).toContain('A young woman with a silver cloak (standing alert)');
+    expect(prompt).toContain('A raven perched on a branch');
+    expect(prompt).toContain('Props:');
+    expect(prompt).toContain('lantern, held in the right hand');
+    expect(prompt).toContain('dagger, worn');
+    expect(prompt).not.toContain('map');
+    expect(prompt).toContain('Location: A twisted, moss-covered forest with crooked oaks');
+    expect(prompt).toContain('Mood: tense');
+    expect(prompt).toContain('Changes from last beat');
+  });
+
+  it('should ask the story prompt to emit visualBible and renderSpecification', () => {
+    const prompt = buildStoryPrompt({ genre: 'Fantasy', targetLanguage: 'English', proficiency: ProficiencyLevel.BEGINNER });
+    expect(prompt).toContain('visualBible');
+    expect(prompt).toContain('renderSpecification');
+    expect(prompt).toContain('held_left');
+    expect(prompt).toContain('inventory_not_visible');
   });
 });

@@ -1,5 +1,5 @@
 import { GoogleGenAI, Type } from "@google/genai";
-import { GameState, ImageSize, AIProvider, ProficiencyLevel } from "./types";
+import { GameState, ImageSize, AIProvider, ProficiencyLevel, VisualBible, RenderSpecification } from "./types";
 import { buildChatSystemInstruction, getImageStylePrompt } from "./prompts";
 
 const PRICING = {
@@ -94,7 +94,9 @@ export const GEMINI_STORY_SCHEMA = {
     worldStyle: { type: Type.STRING },
     genre: { type: Type.STRING },
     protagonistVisualDescription: { type: Type.STRING },
-    recurringCharacters: { type: Type.ARRAY, items: { type: Type.STRING } }
+    recurringCharacters: { type: Type.ARRAY, items: { type: Type.STRING } },
+    visualBible: { type: Type.OBJECT },
+    renderSpecification: { type: Type.OBJECT }
   },
   required: ["storyText", "choices", "inventory", "currentQuest", "visualPrompt", "worldStyle", "genre"]
 };
@@ -492,9 +494,86 @@ const coerceToStringArray = (value: unknown): string[] => {
 const isProficiencyLevel = (value: unknown): value is ProficiencyLevel =>
   typeof value === 'string' && Object.values(ProficiencyLevel).includes(value as ProficiencyLevel);
 
+const coerceToStringRecord = (value: unknown): Record<string, string> | undefined => {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
+  const result: Record<string, string> = {};
+  for (const [key, val] of Object.entries(value)) {
+    if (typeof val === 'string') {
+      result[key] = val;
+    }
+  }
+  return Object.keys(result).length ? result : undefined;
+};
+
+const coerceVisualBible = (value: unknown, overrides?: VisualBible): VisualBible | undefined => {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return overrides;
+  }
+  const raw = value as Record<string, unknown>;
+  const protagonist = typeof raw.protagonist === 'string'
+    ? raw.protagonist
+    : overrides?.protagonist;
+  const recurringCharacters = coerceToStringRecord(raw.recurringCharacters) ?? overrides?.recurringCharacters;
+  const locations = coerceToStringRecord(raw.locations) ?? overrides?.locations;
+  const props = coerceToStringRecord(raw.props) ?? overrides?.props;
+  if (protagonist === undefined && recurringCharacters === undefined && locations === undefined && props === undefined) {
+    return overrides;
+  }
+  return {
+    protagonist: protagonist ?? '',
+    recurringCharacters: recurringCharacters ?? {},
+    locations: locations ?? {},
+    props: props ?? {}
+  };
+};
+
+const PROP_STATES: string[] = ['held_left', 'held_right', 'worn', 'visible_nearby', 'inventory_not_visible'];
+
+const isPropState = (value: unknown): value is RenderSpecification['props'][number]['state'] =>
+  typeof value === 'string' && PROP_STATES.includes(value);
+
+const coerceRenderSpecification = (value: unknown): RenderSpecification | undefined => {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
+  const raw = value as Record<string, unknown>;
+  const characters = Array.isArray(raw.characters)
+    ? raw.characters.filter(c => c && typeof c === 'object').map(c => {
+        const char = c as Record<string, unknown>;
+        return {
+          name: typeof char.name === 'string' ? char.name : undefined,
+          description: typeof char.description === 'string' ? char.description : '',
+          pose: typeof char.pose === 'string' ? char.pose : undefined
+        };
+      }).filter(c => c.description)
+    : [];
+  const props = Array.isArray(raw.props)
+    ? raw.props.filter(p => p && typeof p === 'object').map(p => {
+        const prop = p as Record<string, unknown>;
+        return {
+          name: typeof prop.name === 'string' ? prop.name : '',
+          state: isPropState(prop.state) ? prop.state : 'visible_nearby'
+        };
+      }).filter(p => p.name)
+    : [];
+  const changes = Array.isArray(raw.changes) ? raw.changes.filter(s => typeof s === 'string').map(String) : [];
+  const location = typeof raw.location === 'string' ? raw.location : '';
+  const camera = typeof raw.camera === 'string' ? raw.camera : undefined;
+  const mood = typeof raw.mood === 'string' ? raw.mood : undefined;
+  if (!location && !characters.length && !props.length && !changes.length && !camera && !mood) {
+    return undefined;
+  }
+  return {
+    location,
+    camera,
+    characters,
+    props,
+    changes,
+    mood
+  };
+};
+
 export const normalizeGameState = (
   raw: unknown,
-  overrides?: { targetLanguage?: string; proficiency?: ProficiencyLevel; genre?: string; worldStyle?: string; protagonistVisualDescription?: string; recurringCharacters?: string[] }
+  overrides?: { targetLanguage?: string; proficiency?: ProficiencyLevel; genre?: string; worldStyle?: string; protagonistVisualDescription?: string; recurringCharacters?: string[]; visualBible?: VisualBible }
 ): GameState => {
   const parsed = raw as any;
   const targetLanguage = overrides?.targetLanguage
@@ -513,6 +592,10 @@ export const normalizeGameState = (
   const recurringCharacters = parsed?.recurringCharacters !== undefined
     ? coerceToStringArray(parsed.recurringCharacters)
     : overrides?.recurringCharacters;
+  const visualBible = parsed?.visualBible !== undefined
+    ? coerceVisualBible(parsed.visualBible, overrides?.visualBible)
+    : overrides?.visualBible;
+  const renderSpecification = coerceRenderSpecification(parsed?.renderSpecification);
 
   return {
     storyText: String(parsed?.storyText || 'The story begins...'),
@@ -525,6 +608,8 @@ export const normalizeGameState = (
     targetLanguage,
     proficiency,
     protagonistVisualDescription,
-    recurringCharacters
+    recurringCharacters,
+    visualBible,
+    renderSpecification
   };
 };
