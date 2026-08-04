@@ -513,6 +513,10 @@ export const normalizeGameState = (
     worldStyle,
     genre,
     targetLanguage,
-    proficiency
+    proficiency,
+    protagonistVisualDescription: typeof parsed?.protagonistVisualDescription === 'string'
+      ? parsed.protagonistVisualDescription
+      : undefined,
+    recurringCharacters: coerceToStringArray(parsed?.recurringCharacters)
   };
 };

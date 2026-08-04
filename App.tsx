@@ -305,7 +305,15 @@ const App: React.FC = () => {
     }
     setImageLoading(true);
     try {
-      const response = await generateImage(state.visualPrompt, state.worldStyle, selectedProvider, imageQuality);
+      const characterContext = [
+        state.protagonistVisualDescription && `Protagonist: ${state.protagonistVisualDescription}`,
+        ...(state.recurringCharacters || []).map((desc, i) => `Character ${i + 2}: ${desc}`),
+      ].filter(Boolean).join('. ');
+      const imagePrompt = characterContext
+        ? `${characterContext}. Scene: ${state.visualPrompt}`
+        : state.visualPrompt;
+
+      const response = await generateImage(imagePrompt, state.worldStyle, selectedProvider, imageQuality);
       if (response.data) {
         // Add to history for all cases after initial setup
         setHistory(prev => [{ text: state.storyText, choice: choiceMade, imageUrl: response.data, state }, ...prev]);

@@ -91,6 +91,12 @@ describe('buildStoryPrompt', () => {
     expect(prompt).toContain('visual continuity');
     expect(prompt).toContain('same characters and objects');
   });
+
+  it('should ask the LLM to return character visual descriptions', () => {
+    const prompt = buildStoryPrompt({ genre: 'Fantasy', targetLanguage: 'English', proficiency: ProficiencyLevel.BEGINNER });
+    expect(prompt).toContain('protagonistVisualDescription');
+    expect(prompt).toContain('recurringCharacters');
+  });
 });
 
 describe('buildChatSystemInstruction', () => {
