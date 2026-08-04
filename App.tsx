@@ -1,6 +1,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
-import { GameState, ImageSize, ChatMessage, GameHistoryItem, SaveSlot, UsageStats, AIProvider } from './types';
+import { GameState, ImageSize, ChatMessage, GameHistoryItem, SaveSlot, UsageStats, AIProvider, SpanishLevel } from './types';
+import { buildStoryPrompt } from './prompts';
 import { generateStoryBeat, generateImage, getChatResponse, calculateEstimatedCost, getStoredApiKey, setStoredApiKey, hasApiKey } from './aiService';
 
 const STORAGE_KEY = 'CHRONICLE_WEAVER_SAVES_V2';
@@ -81,13 +82,12 @@ const App: React.FC = () => {
     };
     
     const autosaves = loadAutosaves();
-    if (autosaves.length > 0) {
-      console.log('Found autosaves:', autosaves.length);
-    }
   }, []);
   const [showQuotaPanel, setShowQuotaPanel] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [selectedProvider, setSelectedProvider] = useState<AIProvider>(AIProvider.OPENAI);
+  const [spanishMode, setSpanishMode] = useState(false);
+  const [spanishLevel, setSpanishLevel] = useState<SpanishLevel>(SpanishLevel.BEGINNER);
 
   const chatEndRef = useRef<HTMLDivElement>(null);
 
@@ -220,45 +220,39 @@ const App: React.FC = () => {
       systemDirectives = "Visual style MUST be '8-bit pixel art, Atari 2600 aesthetic, grainy CRT monitor effect, retro 1980s VHS quality'. Narrative: 1980s mystery, analog tech, synthesizer atmosphere.";
     }
 
-    const prompt = `Start a new choose-your-own-adventure in the "${genre}" genre. ${systemDirectives} 
+    const prompt = buildStoryPrompt({
+      genre,
+      spanishLevel: spanishMode ? spanishLevel : undefined,
+      genreStyleHint: systemDirectives
+    });
 
-IMPORTANT: Return an engaging, specific opening scene with vivid details. Do NOT use generic phrases like "The story begins..." Instead, start directly with the action and atmosphere.
-
-Return output as JSON matching the GameState schema with these fields:
-- storyText: A compelling opening scene (3-4 sentences)
-- choices: 2-3 specific action choices
-- inventory: Array of starting items (can be empty)
-- currentQuest: The main objective
-- visualPrompt: Brief description for image generation
-- worldStyle: "${genre}" style
-- genre: "${genre}"`;
-    
     try {
-      console.log('Starting game with provider:', selectedProvider); // Debug log
       const response = await generateStoryBeat(prompt, selectedProvider);
-      console.log('Initial gameState:', response.data); // Debug log
-      console.log('Story text:', response.data.storyText); // Debug log
-      setGameState(response.data);
+      const startedState: GameState = {
+        ...response.data,
+        spanishLevel: spanishMode ? spanishLevel : undefined
+      };
+      setGameState(startedState);
       updateUsage(response.usage.inputTokens, response.usage.outputTokens, 0, 0, selectedProvider);
-      
+
       const newSlot: SaveSlot = {
         id: newSaveId,
         name: saveName,
-        genre: response.data.genre,
+        genre: startedState.genre,
         lastUpdated: Date.now(),
-        gameState: response.data,
+        gameState: startedState,
         history: [],
         chatMessages: [],
         usageStats: initialUsageStats
       };
       setSaves(prev => [newSlot, ...prev]);
-      
+
       if (!textOnlyMode) {
         // Generate image but don't add story to history - let main UI show it
-        await updateImage(response.data, 'The Beginning');
+        await updateImage(startedState, 'The Beginning');
         setLoading(false); // Ensure loading is false
       } else {
-        setHistory(prev => [{ text: response.data.storyText, choice: 'Arrival', state: response.data }, ...prev]);
+        setHistory(prev => [{ text: startedState.storyText, choice: 'Arrival', state: startedState }, ...prev]);
         setLoading(false);
       }
     } catch (error) {
@@ -272,6 +266,8 @@ Return output as JSON matching the GameState schema with these fields:
     setChatMessages(slot.chatMessages);
     setUsageStats(slot.usageStats || initialUsageStats);
     setCurrentSaveId(slot.id);
+    setSpanishMode(!!slot.gameState.spanishLevel);
+    setSpanishLevel(slot.gameState.spanishLevel || SpanishLevel.BEGINNER);
     setGameStarted(true);
   };
 
@@ -300,7 +296,6 @@ Return output as JSON matching the GameState schema with these fields:
     setImageLoading(true);
     try {
       const response = await generateImage(state.visualPrompt, state.worldStyle, selectedProvider, imageQuality);
-      console.log('Image response:', response); // Debug log
       if (response.data) {
         // Add to history for all cases after initial setup
         setHistory(prev => [{ text: state.storyText, choice: choiceMade, imageUrl: response.data, state }, ...prev]);
@@ -324,15 +319,24 @@ Return output as JSON matching the GameState schema with these fields:
   const makeChoice = async (choice: string) => {
     if (!gameState) return;
     setLoading(true);
-    const prompt = `Game State: ${JSON.stringify(gameState)}. Choice: "${choice}". Advance the plot. Maintain the genre consistency. Return new state in JSON.`;
+    const prompt = buildStoryPrompt({
+      genre: gameState.genre,
+      spanishLevel: gameState.spanishLevel,
+      previousState: gameState,
+      choice
+    });
     try {
       const response = await generateStoryBeat(prompt, selectedProvider);
-      setGameState(response.data);
+      const nextState: GameState = {
+        ...response.data,
+        spanishLevel: gameState.spanishLevel
+      };
+      setGameState(nextState);
       updateUsage(response.usage.inputTokens, response.usage.outputTokens, 0, 0, selectedProvider);
       if (!textOnlyMode) {
-        await updateImage(response.data, choice);
+        await updateImage(nextState, choice);
       } else {
-        setHistory(prev => [{ text: response.data.storyText, choice: choice, state: response.data }, ...prev]);
+        setHistory(prev => [{ text: nextState.storyText, choice: choice, state: nextState }, ...prev]);
         setLoading(false);
       }
     } catch (error) {
@@ -450,6 +454,41 @@ Return output as JSON matching the GameState schema with these fields:
                       </button>
                     ))}
                   </div>
+                </div>
+              </div>
+            </div>
+            <div className="mb-12">
+              <div className="bg-slate-950/40 border border-slate-800/60 rounded-2xl p-6">
+                <div className="flex flex-col gap-3">
+                  <div className="flex justify-between items-center">
+                    <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">SPANISH MODE</span>
+                    <button
+                      onClick={() => setSpanishMode(prev => !prev)}
+                      className={`px-3 py-2 text-[10px] rounded-lg border font-black transition-all ${spanishMode ? 'bg-indigo-600 border-indigo-500 text-white' : 'border-slate-700 text-slate-500 bg-slate-900/60 hover:text-slate-300'}`}
+                    >
+                      {spanishMode ? 'On' : 'Off'}
+                    </button>
+                  </div>
+                  {spanishMode && (
+                    <div className="flex justify-between items-center">
+                      <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">LEVEL</span>
+                      <div className="flex gap-2">
+                        {[
+                          { val: SpanishLevel.BEGINNER, lab: 'Beginner' },
+                          { val: SpanishLevel.INTERMEDIATE, lab: 'Intermediate' },
+                          { val: SpanishLevel.ADVANCED, lab: 'Advanced' }
+                        ].map(level => (
+                          <button
+                            key={level.val}
+                            onClick={() => setSpanishLevel(level.val)}
+                            className={`px-3 py-2 text-[10px] rounded-lg border font-black transition-all ${spanishLevel === level.val ? 'bg-emerald-600 border-emerald-500 text-white' : 'border-slate-700 text-slate-500 bg-slate-900/60 hover:text-slate-300'}`}
+                          >
+                            {level.lab}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>

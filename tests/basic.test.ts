@@ -1,4 +1,5 @@
-// Basic test to verify Jest setup
+import { describe, it, expect } from 'vitest';
+
 describe('Basic Setup', () => {
   it('should run a simple test', () => {
     expect(1 + 1).toBe(2);

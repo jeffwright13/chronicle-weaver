@@ -1,24 +1,18 @@
-import { jest } from '@jest/globals';
-import { generateImage } from '../../aiService.ts';
-import { AIProvider } from '../../types.ts';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { generateImage } from '../aiService.ts';
+import { AIProvider } from '../types.ts';
 
-// Mock fetch with proper typing
-const mockFetch = jest.fn() as any;
+const mockFetch = vi.fn();
 global.fetch = mockFetch;
 
-// Helper function to create mock responses
 const createMockResponse = (data: any) => ({
   ok: true,
-  json: jest.fn().mockResolvedValue(data) as any,
+  json: vi.fn().mockResolvedValue(data),
 });
-
-// Mock environment variables
-process.env.OPENAI_API_KEY = 'test-openai-key';
-process.env.GEMINI_API_KEY = 'test-gemini-key';
 
 describe('Image Quality Settings', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   describe('OpenAI Image Generation', () => {
@@ -74,7 +68,7 @@ describe('Image Quality Settings', () => {
 
       const callArgs = mockFetch.mock.calls[0];
       const requestBody = JSON.parse(callArgs[1].body as string);
-      
+
       expect(requestBody.prompt).toBe('Simple fantasy style: A knight in armor. Minimal detail, flat colors.');
       expect(requestBody.style).toBe('natural');
     });
@@ -89,7 +83,7 @@ describe('Image Quality Settings', () => {
 
       const callArgs = mockFetch.mock.calls[0];
       const requestBody = JSON.parse(callArgs[1].body as string);
-      
+
       expect(requestBody.prompt).toBe('Art Style: fantasy. Scene: A knight in armor. Cinematic lighting, evocative mood.');
       expect(requestBody.style).toBe('vivid');
     });
@@ -120,8 +114,7 @@ describe('Image Quality Settings', () => {
 
       const callArgs = mockFetch.mock.calls[0];
       const requestBody = JSON.parse(callArgs[1].body as string);
-      
-      // Fast mode should use natural style (less processing than vivid)
+
       expect(requestBody.style).toBe('natural');
     });
 
@@ -135,8 +128,7 @@ describe('Image Quality Settings', () => {
 
       const callArgs = mockFetch.mock.calls[0];
       const requestBody = JSON.parse(callArgs[1].body as string);
-      
-      // Standard mode should use vivid style
+
       expect(requestBody.style).toBe('vivid');
     });
   });

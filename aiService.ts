@@ -1,5 +1,6 @@
 import { GoogleGenAI, Type } from "@google/genai";
 import { GameState, ImageSize, AIProvider } from "./types";
+import { buildChatSystemInstruction } from "./prompts";
 
 const PRICING = {
   GEMINI_FLASH: { input: 0.1 / 1000000, output: 0.4 / 1000000, image: 0.0008 },
@@ -167,7 +168,6 @@ const openaiGenerateStory = async (prompt: string): Promise<ServiceResponse<Game
   if (!response.ok) throw new Error(`OpenAI API error: ${response.statusText}`);
   
   const data = await response.json();
-  console.log('OpenAI response:', data); // Debug log
   let gameState: GameState;
   
   try {
@@ -224,7 +224,6 @@ const openaiGenerateImage = async (prompt: string, style: string, quality: 'stan
   }
   
   const data = await response.json();
-  console.log('OpenAI image response:', data); // Debug log
   
   return {
     data: data.data[0].url,
@@ -256,7 +255,6 @@ const claudeGenerateStory = async (prompt: string): Promise<ServiceResponse<Game
   if (!response.ok) throw new Error(`Claude API error: ${response.statusText}`);
   
   const data = await response.json();
-  console.log('Claude response:', data); // Debug log
   let gameState: GameState;
   
   try {
@@ -371,10 +369,7 @@ export const getChatResponse = async (
         const geminiChat = geminiAi.chats.create({
           model: 'gemini-2.0-flash-exp',
           config: {
-            systemInstruction: `You are the Chronicler, a wise and helpful sidekick in this infinite adventure game. 
-            The current genre is ${gameContext.genre}. The player's quest is: ${gameContext.currentQuest}.
-            Their inventory includes: ${(gameContext.inventory || []).join(', ')}.
-            If the genre is '80s Sci-Fi Horror', speak with 80s slang like 'rad', 'bogus', or 'tubular' occasionally.`
+            systemInstruction: buildChatSystemInstruction(gameContext)
           }
         });
         const geminiResponse = await geminiChat.sendMessage({ message });
@@ -400,10 +395,7 @@ export const getChatResponse = async (
             messages: [
               {
                 role: 'system',
-                content: `You are the Chronicler, a wise and helpful sidekick in this infinite adventure game. 
-                The current genre is ${gameContext.genre}. The player's quest is: ${gameContext.currentQuest}.
-                Their inventory includes: ${(gameContext.inventory || []).join(', ')}.
-                If the genre is '80s Sci-Fi Horror', speak with 80s slang like 'rad', 'bogus', or 'tubular' occasionally.`
+                content: buildChatSystemInstruction(gameContext)
               },
               { role: 'user', content: message }
             ]
@@ -433,10 +425,7 @@ export const getChatResponse = async (
           body: JSON.stringify({
             model: 'claude-3-5-haiku-20241022',
             max_tokens: 1000,
-            system: `You are the Chronicler, a wise and helpful sidekick in this infinite adventure game. 
-            The current genre is ${gameContext.genre}. The player's quest is: ${gameContext.currentQuest}.
-            Their inventory includes: ${(gameContext.inventory || []).join(', ')}.
-            If the genre is '80s Sci-Fi Horror', speak with 80s slang like 'rad', 'bogus', or 'tubular' occasionally.`,
+            system: buildChatSystemInstruction(gameContext),
             messages: [{ role: 'user', content: message }]
           })
         });
