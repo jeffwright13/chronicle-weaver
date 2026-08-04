@@ -240,7 +240,7 @@ const App: React.FC = () => {
 
     try {
       const response = await generateStoryBeat(prompt, selectedProvider);
-      const startedState = normalizeGameState(response.data, { targetLanguage, proficiency });
+      const startedState = normalizeGameState(response.data, { targetLanguage, proficiency, genre, worldStyle: genre });
       setGameState(startedState);
       updateUsage(response.usage.inputTokens, response.usage.outputTokens, 0, 0, selectedProvider);
 
@@ -342,7 +342,9 @@ const App: React.FC = () => {
       const response = await generateStoryBeat(prompt, selectedProvider);
       const nextState = normalizeGameState(response.data, {
         targetLanguage: gameState.targetLanguage,
-        proficiency: gameState.proficiency
+        proficiency: gameState.proficiency,
+        genre: gameState.genre,
+        worldStyle: gameState.worldStyle
       });
       setGameState(nextState);
       updateUsage(response.usage.inputTokens, response.usage.outputTokens, 0, 0, selectedProvider);

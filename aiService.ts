@@ -488,13 +488,15 @@ const isProficiencyLevel = (value: unknown): value is ProficiencyLevel =>
 
 export const normalizeGameState = (
   raw: unknown,
-  overrides?: { targetLanguage?: string; proficiency?: ProficiencyLevel }
+  overrides?: { targetLanguage?: string; proficiency?: ProficiencyLevel; genre?: string; worldStyle?: string }
 ): GameState => {
   const parsed = raw as any;
   const targetLanguage = overrides?.targetLanguage
     ?? (typeof parsed?.targetLanguage === 'string' ? parsed.targetLanguage : 'English');
   const proficiency = overrides?.proficiency
     ?? (isProficiencyLevel(parsed?.proficiency) ? parsed.proficiency : ProficiencyLevel.BEGINNER);
+  const genre = overrides?.genre ?? String(parsed?.genre || 'Fantasy');
+  const worldStyle = overrides?.worldStyle ?? String(parsed?.worldStyle || 'fantasy');
 
   return {
     storyText: String(parsed?.storyText || 'The story begins...'),
@@ -504,8 +506,8 @@ export const normalizeGameState = (
     inventory: coerceToStringArray(parsed?.inventory),
     currentQuest: String(parsed?.currentQuest || 'Unknown quest'),
     visualPrompt: String(parsed?.visualPrompt || 'A mysterious scene'),
-    worldStyle: String(parsed?.worldStyle || 'fantasy'),
-    genre: String(parsed?.genre || 'Fantasy'),
+    worldStyle,
+    genre,
     targetLanguage,
     proficiency
   };
