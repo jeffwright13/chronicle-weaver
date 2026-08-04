@@ -202,9 +202,8 @@ const openaiGenerateImage = async (prompt: string, style: string, quality: 'stan
     body: JSON.stringify({
       model: 'dall-e-3',
       prompt: fullPrompt,
-      size: quality === 'fast' ? '1024x1024' : '1024x1024',
+      size: '1024x1024',
       quality: 'standard',
-      style: quality === 'fast' ? 'natural' : 'vivid'
     })
   });
 

@@ -70,7 +70,7 @@ describe('Image Quality Settings', () => {
       const requestBody = JSON.parse(callArgs[1].body as string);
 
       expect(requestBody.prompt).toBe('Simple fantasy style: A knight in armor. Minimal detail, flat colors.');
-      expect(requestBody.style).toBe('natural');
+      expect(requestBody.style).toBeUndefined();
     });
 
     it('should use detailed prompts for standard mode', async () => {
@@ -85,7 +85,7 @@ describe('Image Quality Settings', () => {
       const requestBody = JSON.parse(callArgs[1].body as string);
 
       expect(requestBody.prompt).toBe('Art Style: fantasy. Scene: A knight in armor. Cinematic lighting, evocative mood.');
-      expect(requestBody.style).toBe('vivid');
+      expect(requestBody.style).toBeUndefined();
     });
   });
 
@@ -100,36 +100,6 @@ describe('Image Quality Settings', () => {
 
       expect(result.data).toBe('https://example.com/image.png');
       expect(mockFetch).toHaveBeenCalledTimes(1);
-    });
-  });
-
-  describe('Cost Optimization', () => {
-    it('should use natural style for fast mode to reduce costs', async () => {
-      const mockResponse = createMockResponse({
-        data: [{ url: 'https://example.com/fast-image.png' }],
-      });
-      mockFetch.mockResolvedValue(mockResponse);
-
-      await generateImage('Test scene', 'fantasy', AIProvider.OPENAI, 'fast');
-
-      const callArgs = mockFetch.mock.calls[0];
-      const requestBody = JSON.parse(callArgs[1].body as string);
-
-      expect(requestBody.style).toBe('natural');
-    });
-
-    it('should use vivid style for standard mode', async () => {
-      const mockResponse = createMockResponse({
-        data: [{ url: 'https://example.com/standard-image.png' }],
-      });
-      mockFetch.mockResolvedValue(mockResponse);
-
-      await generateImage('Test scene', 'fantasy', AIProvider.OPENAI, 'standard');
-
-      const callArgs = mockFetch.mock.calls[0];
-      const requestBody = JSON.parse(callArgs[1].body as string);
-
-      expect(requestBody.style).toBe('vivid');
     });
   });
 });
