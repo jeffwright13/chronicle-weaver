@@ -206,6 +206,59 @@ describe('buildImagePrompt', () => {
     expect(prompt).toContain('held_left');
     expect(prompt).toContain('inventory_not_visible');
   });
+
+  it('should include the previous scene when provided', () => {
+    const previous: GameState = {
+      storyText: 'You are in a tavern.',
+      choices: [],
+      inventory: [],
+      currentQuest: 'Quest',
+      visualPrompt: 'A dark tavern',
+      worldStyle: 'fantasy',
+      genre: 'Fantasy',
+      targetLanguage: 'English',
+      proficiency: ProficiencyLevel.BEGINNER,
+      renderSpecification: {
+        location: 'tavern',
+        characters: [],
+        props: [],
+        changes: []
+      },
+      visualBible: {
+        protagonist: 'A cloaked figure',
+        recurringCharacters: {},
+        locations: { 'tavern': 'A smoky tavern' },
+        props: {}
+      }
+    };
+    const current: GameState = {
+      storyText: 'You leave the tavern.',
+      choices: [],
+      inventory: [],
+      currentQuest: 'Quest',
+      visualPrompt: 'A forest path',
+      worldStyle: 'fantasy',
+      genre: 'Fantasy',
+      targetLanguage: 'English',
+      proficiency: ProficiencyLevel.BEGINNER,
+      renderSpecification: {
+        location: 'forest',
+        characters: [],
+        props: [],
+        changes: ['You leave the tavern']
+      },
+      visualBible: {
+        protagonist: 'A cloaked figure',
+        recurringCharacters: {},
+        locations: { 'forest': 'A forest path', 'tavern': 'A smoky tavern' },
+        props: {}
+      }
+    };
+    const prompt = buildImagePrompt(current, previous);
+    expect(prompt).toContain('Previous scene:');
+    expect(prompt).toContain('A smoky tavern');
+    expect(prompt).toContain('A forest path');
+  });
 });
 
 describe('validateVisualPrompt', () => {

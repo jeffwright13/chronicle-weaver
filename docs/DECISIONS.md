@@ -76,3 +76,10 @@ to `inventory_not_visible` unless the story explicitly places it in a hand or
 nearby. `buildImagePrompt` separates these into a `Wardrobe:` line and a `Props:`
 line, and `validateVisualPrompt` checks the resolved set against the
 `visualPrompt`.
+
+## 2026-08-04 — Include previous-beat image prompt as context
+
+`buildImagePrompt` now accepts an optional previous `GameState`. When present, the
+compiled prompt for the previous beat is prepended as `Previous scene: ...`. This
+gives the image model a textual memory of the last frame without requiring extra
+storage or API calls.

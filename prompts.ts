@@ -51,13 +51,18 @@ export const resolveRenderProps = (state: GameState): RenderProp[] => {
   return resolved;
 };
 
-export const buildImagePrompt = (state: GameState): string => {
+export const buildImagePrompt = (state: GameState, previousState?: GameState): string => {
   const { renderSpecification, visualBible, protagonistVisualDescription, visualPrompt } = state;
   if (!renderSpecification) {
     return visualPrompt;
   }
 
   const parts: string[] = [];
+
+  if (previousState) {
+    parts.push(`Previous scene: ${buildImagePrompt(previousState)}`);
+  }
+
   const protagonist = visualBible?.protagonist ?? protagonistVisualDescription;
   if (protagonist) {
     parts.push(`Protagonist: ${protagonist}`);

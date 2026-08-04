@@ -298,14 +298,14 @@ const App: React.FC = () => {
     }
   };
 
-  const updateImage = async (state: GameState, choiceMade: string) => {
+  const updateImage = async (state: GameState, choiceMade: string, previousState?: GameState) => {
     if (textOnlyMode) {
        setLoading(false);
        return;
     }
     setImageLoading(true);
     try {
-      const imagePrompt = buildImagePrompt(state);
+      const imagePrompt = buildImagePrompt(state, previousState);
       const warnings = validateVisualPrompt(state);
       if (warnings.length) {
         console.warn('Visual continuity warnings:', warnings);
@@ -356,7 +356,7 @@ const App: React.FC = () => {
       setGameState(nextState);
       updateUsage(response.usage.inputTokens, response.usage.outputTokens, 0, 0, selectedProvider);
       if (!textOnlyMode) {
-        await updateImage(nextState, choice);
+        await updateImage(nextState, choice, gameState);
       } else {
         setHistory(prev => [{ text: nextState.storyText, choice: choice, state: nextState }, ...prev]);
         setLoading(false);
