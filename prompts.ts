@@ -1,4 +1,4 @@
-import { GameState, ProficiencyLevel, PropState, RenderProp, VisualBible } from './types.ts';
+import { GameState, ProficiencyLevel, PropState, RenderCharacter, RenderProp, RenderSpecification, VisualBible } from './types.ts';
 
 export { ProficiencyLevel };
 
@@ -38,6 +38,28 @@ const isWornItem = (name: string): boolean =>
 const getPropDisplayName = (prop: RenderProp, visualBible?: VisualBible): string =>
   visualBible?.props?.[prop.name] ?? prop.name;
 
+const getOutfitDisplayName = (wardrobe: string, visualBible?: VisualBible): string =>
+  visualBible?.outfits?.[wardrobe] ?? wardrobe;
+
+const getCameraDescription = (camera: NonNullable<RenderSpecification['camera']>): string =>
+  [camera.shot, camera.angle, camera.lens_feel, camera.axis]
+    .filter(Boolean)
+    .join(', ');
+
+const getCharacterIdentity = (char: RenderCharacter): string => {
+  const identity = [char.id, char.name, char.description]
+    .filter((v, i, a) => v && a.indexOf(v) === i)
+    .join(' — ');
+  const details = [char.position, char.expression, char.pose, char.gaze]
+    .filter(Boolean)
+    .join(', ');
+  const hands = [
+    char.left_hand && `left hand: ${char.left_hand}`,
+    char.right_hand && `right hand: ${char.right_hand}`
+  ].filter(Boolean).join('; ');
+  return [identity, details, hands].filter(Boolean).join('; ');
+};
+
 export const resolveRenderProps = (state: GameState): RenderProp[] => {
   const { renderSpecification, inventory } = state;
   const explicit = renderSpecification?.props ?? [];
@@ -59,56 +81,71 @@ export const buildImagePrompt = (state: GameState, previousState?: GameState): s
     return visualPrompt;
   }
 
-  const parts: string[] = [];
-
-  if (previousState) {
-    parts.push(`Previous scene: ${buildImagePrompt(previousState)}`);
-  }
+  const sections: string[] = [];
+  sections.push('TASK\nCreate the next illustrated story beat.');
 
   const protagonist = visualBible?.protagonist ?? protagonistVisualDescription;
   if (protagonist) {
-    parts.push(`Protagonist: ${protagonist}`);
-  }
-
-  const characterDescriptions = (renderSpecification.characters ?? [])
-    .map(c => (c.pose ? `${c.description} (${c.pose})` : c.description))
-    .filter(Boolean);
-  if (characterDescriptions.length) {
-    parts.push(`Also present: ${characterDescriptions.join('; ')}`);
+    const characterLines = (renderSpecification.characters ?? [])
+      .map(getCharacterIdentity)
+      .filter(Boolean);
+    const identityText = characterLines.length
+      ? `Protagonist: ${protagonist}\nAlso present: ${characterLines.join('; ')}`
+      : `Protagonist: ${protagonist}`;
+    sections.push(`IDENTITY REFERENCES\n${identityText}\nPreserve the exact identity, facial features, body proportions, and distinctive visual anchors described above. Do not alter age, face, hairstyle, or silhouette.`);
   }
 
   const resolvedProps = resolveRenderProps(state);
-  const wardrobe = resolvedProps.filter(p => p.state === 'worn');
-  const visibleProps = resolvedProps.filter(p => p.state !== 'worn' && p.state !== 'inventory_not_visible');
-
-  if (wardrobe.length) {
-    parts.push(`Wardrobe: ${wardrobe.map(p => getPropDisplayName(p, visualBible)).join(', ')}`);
+  const wardrobeProps = resolvedProps.filter(p => p.state === 'worn');
+  const currentWardrobe = renderSpecification.wardrobe
+    ? getOutfitDisplayName(renderSpecification.wardrobe, visualBible)
+    : undefined;
+  if (currentWardrobe || wardrobeProps.length) {
+    const items: string[] = [];
+    if (currentWardrobe) items.push(currentWardrobe);
+    items.push(...wardrobeProps.map(p => getPropDisplayName(p, visualBible)));
+    sections.push(`CURRENT WARDROBE\nThe current outfit and worn items: ${items.join(', ')}. Do not add, remove, recolor, or redesign any clothing, armor, jewelry, or worn object.`);
   }
 
-  if (visibleProps.length) {
-    const propDesc = visibleProps.map(p => {
+  const objectProps = resolvedProps.filter(p => p.state !== 'worn' && p.state !== 'inventory_not_visible');
+  if (objectProps.length) {
+    const objectLines = objectProps.map(p => {
       const phrase = PROP_STATE_PHRASE[p.state] ?? p.state;
       return `${getPropDisplayName(p, visualBible)}, ${phrase}`;
     }).join('; ');
-    parts.push(`Props: ${propDesc}`);
+    sections.push(`OBJECT CONTINUITY\nVisible props and their state: ${objectLines}. Preserve the exact design, handedness, and placement of each object.`);
   }
 
   const location = visualBible?.locations?.[renderSpecification.location] ?? renderSpecification.location;
+  const locationDetails = [location, renderSpecification.time, renderSpecification.weather, renderSpecification.mood]
+    .filter(Boolean)
+    .join('. ');
   if (location) {
-    parts.push(`Location: ${location}`);
+    sections.push(`LOCATION CONTINUITY\nUse this as the same physical place: ${locationDetails}. Keep the established layout, architecture, furniture, lighting, and atmosphere intact.`);
+  }
+
+  if (previousState) {
+    sections.push(`PREVIOUS BEAT\nThe supplied scene is the moment immediately before this one.\n${buildImagePrompt(previousState)}`);
+  }
+
+  if (renderSpecification.changes?.length) {
+    const changesList = renderSpecification.changes.map(c => `- ${c}`).join('\n');
+    sections.push(`CHANGES FOR THIS BEAT\n${changesList}`);
   }
 
   if (renderSpecification.camera) {
-    parts.push(`Camera: ${renderSpecification.camera}`);
-  }
-  if (renderSpecification.mood) {
-    parts.push(`Mood: ${renderSpecification.mood}`);
-  }
-  if (renderSpecification.changes?.length) {
-    parts.push(`Changes from last beat: ${renderSpecification.changes.join('. ')}`);
+    sections.push(`CAMERA\n${getCameraDescription(renderSpecification.camera)}. Maintain the same screen direction and spatial relationship to the previous beat unless the story explicitly moves to a new viewpoint.`);
   }
 
-  return parts.join('. ') || visualPrompt;
+  const anchors = [
+    protagonist,
+    ...wardrobeProps.map(p => getPropDisplayName(p, visualBible)),
+    location,
+    'art style and genre'
+  ].filter(Boolean);
+  sections.push(`DO NOT CHANGE\n${anchors.join(', ')}. Do not change the established lighting direction, color palette, or rendering style.`);
+
+  return sections.join('\n\n');
 };
 
 export const validateVisualPrompt = (state: GameState): string[] => {
@@ -275,8 +312,19 @@ Return output as JSON matching the GameState schema with these fields:
 - visualPrompt: Brief, factual description of the exact scene shown in storyText, written in English even if the story is in another language. It must include the same characters, objects, and setting as the story, and must not introduce any details that are not in storyText. Do NOT include style adjectives (such as oil painting, neon, pixel art, 8-bit); the image generator will apply the appropriate style separately.
 - protagonistVisualDescription: Short, consistent visual description of the protagonist (appearance, clothing, distinctive features). Carry this forward unchanged unless the story explicitly alters the protagonist's look.
 - recurringCharacters: Array of short visual descriptions for any other characters present in this scene.
-- visualBible: A canonical catalog with these keys: protagonist (string), recurringCharacters (object mapping names to descriptions), locations (object mapping names to descriptions), and props (object mapping names to descriptions). Reuse existing entries and only add new ones when the story introduces them.
-- renderSpecification: A structured description of this beat's image with these keys: location (canonical name), camera (optional, e.g. close-up, wide shot), characters (array of {name, description, pose}), props (array of {name, state: one of held_left, held_right, worn, visible_nearby, inventory_not_visible}), changes (array of strings describing what changed since the previous beat), and mood (optional). Use the visualBible descriptions to keep the scene consistent.
+- visualBible: A canonical catalog with these keys: protagonist (string, focus on face/body identity and distinctive visual anchors; clothing should go in outfits or renderSpecification.wardrobe), recurringCharacters (object mapping names to descriptions), locations (object mapping names to descriptions), props (object mapping names to descriptions), outfits (optional, object mapping outfit ids to descriptions). Reuse existing entries and only add new ones when the story introduces them.
+- renderSpecification: A structured description of this beat's image with these keys:
+  - location (canonical name)
+  - time (optional, e.g. late afternoon)
+  - weather (optional, e.g. light rain)
+  - camera (optional object with shot, angle, lens_feel, axis)
+  - wardrobe (optional, current outfit id or description)
+  - characters (array of {id, name, description, position, pose, expression, gaze, left_hand, right_hand})
+  - props (array of {name, state: one of held_left, held_right, worn, visible_nearby, inventory_not_visible})
+  - visible_objects (optional array of prop names that should appear in the frame)
+  - changes (array of strings describing what changed since the previous beat)
+  - mood (optional)
+  Use the visualBible descriptions to keep the scene consistent. Track left_hand and right_hand explicitly to avoid handedness drift.
 - worldStyle: "${genre}"
 - genre: "${genre}"`;
 };

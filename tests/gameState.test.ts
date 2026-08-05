@@ -106,10 +106,11 @@ describe('normalizeGameState', () => {
       protagonist: 'A cloaked figure',
       recurringCharacters: { guard: 'A stern guard' },
       locations: { tavern: 'A smoky tavern' },
-      props: { sword: 'A silver sword' }
+      props: { sword: 'A silver sword' },
+      outfits: {}
     });
     expect(state.renderSpecification?.location).toBe('tavern');
-    expect(state.renderSpecification?.camera).toBe('wide shot');
+    expect(state.renderSpecification?.camera).toEqual({ shot: 'wide shot' });
     expect(state.renderSpecification?.props[0].state).toBe('held_right');
   });
 

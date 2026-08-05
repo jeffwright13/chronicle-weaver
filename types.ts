@@ -23,12 +23,26 @@ export interface VisualBible {
   recurringCharacters: Record<string, string>;
   locations: Record<string, string>;
   props: Record<string, string>;
+  outfits?: Record<string, string>;
+}
+
+export interface Camera {
+  shot?: string;
+  angle?: string;
+  lens_feel?: string;
+  axis?: string;
 }
 
 export interface RenderCharacter {
+  id?: string;
   name?: string;
   description: string;
+  position?: string;
   pose?: string;
+  expression?: string;
+  gaze?: string;
+  left_hand?: string;
+  right_hand?: string;
 }
 
 export type PropState = 'held_left' | 'held_right' | 'worn' | 'visible_nearby' | 'inventory_not_visible';
@@ -40,11 +54,15 @@ export interface RenderProp {
 
 export interface RenderSpecification {
   location: string;
-  camera?: string;
+  time?: string;
+  weather?: string;
+  camera?: Camera;
   characters: RenderCharacter[];
   props: RenderProp[];
+  visible_objects?: string[];
   changes: string[];
   mood?: string;
+  wardrobe?: string;
 }
 
 export interface GameState {
