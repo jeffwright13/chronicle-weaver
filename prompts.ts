@@ -75,14 +75,13 @@ export const resolveRenderProps = (state: GameState): RenderProp[] => {
   return resolved;
 };
 
-export const buildImagePrompt = (state: GameState, previousState?: GameState): string => {
-  const { renderSpecification, visualBible, protagonistVisualDescription, visualPrompt } = state;
+export const buildSceneDescription = (state: GameState, previousDescription?: string): string => {
+  const { renderSpecification, visualBible, protagonistVisualDescription } = state;
   if (!renderSpecification) {
-    return visualPrompt;
+    return '';
   }
 
   const sections: string[] = [];
-  sections.push('TASK\nCreate the next illustrated story beat.');
 
   const protagonist = visualBible?.protagonist ?? protagonistVisualDescription;
   if (protagonist) {
@@ -103,7 +102,12 @@ export const buildImagePrompt = (state: GameState, previousState?: GameState): s
   if (currentWardrobe || wardrobeProps.length) {
     const items: string[] = [];
     if (currentWardrobe) items.push(currentWardrobe);
-    items.push(...wardrobeProps.map(p => getPropDisplayName(p, visualBible)));
+    for (const prop of wardrobeProps) {
+      const display = getPropDisplayName(prop, visualBible);
+      if (!items.some(item => item.toLowerCase() === display.toLowerCase())) {
+        items.push(display);
+      }
+    }
     sections.push(`CURRENT WARDROBE\nThe current outfit and worn items: ${items.join(', ')}. Do not add, remove, recolor, or redesign any clothing, armor, jewelry, or worn object.`);
   }
 
@@ -117,15 +121,19 @@ export const buildImagePrompt = (state: GameState, previousState?: GameState): s
   }
 
   const location = visualBible?.locations?.[renderSpecification.location] ?? renderSpecification.location;
-  const locationDetails = [location, renderSpecification.time, renderSpecification.weather, renderSpecification.mood]
+  const locationDetails = [location, renderSpecification.time, renderSpecification.weather]
     .filter(Boolean)
     .join('. ');
   if (location) {
     sections.push(`LOCATION CONTINUITY\nUse this as the same physical place: ${locationDetails}. Keep the established layout, architecture, furniture, lighting, and atmosphere intact.`);
   }
 
-  if (previousState) {
-    sections.push(`PREVIOUS BEAT\nThe supplied scene is the moment immediately before this one.\n${buildImagePrompt(previousState)}`);
+  if (renderSpecification.mood) {
+    sections.push(`MOOD\n${renderSpecification.mood}`);
+  }
+
+  if (previousDescription) {
+    sections.push(`PREVIOUS BEAT\nThe supplied scene is the moment immediately before this one.\n\n${previousDescription}`);
   }
 
   if (renderSpecification.changes?.length) {
@@ -137,15 +145,35 @@ export const buildImagePrompt = (state: GameState, previousState?: GameState): s
     sections.push(`CAMERA\n${getCameraDescription(renderSpecification.camera)}. Maintain the same screen direction and spatial relationship to the previous beat unless the story explicitly moves to a new viewpoint.`);
   }
 
+  return sections.join('\n\n');
+};
+
+export const buildImagePrompt = (state: GameState, previousState?: GameState): string => {
+  const { renderSpecification, visualBible, protagonistVisualDescription, visualPrompt } = state;
+  if (!renderSpecification) {
+    return visualPrompt;
+  }
+
+  const previousDescription = previousState ? buildSceneDescription(previousState) : undefined;
+  const description = buildSceneDescription(state, previousDescription);
+
+  const resolvedProps = resolveRenderProps(state);
+  const wardrobeProps = resolvedProps.filter(p => p.state === 'worn');
+  const location = visualBible?.locations?.[renderSpecification.location] ?? renderSpecification.location;
+  const protagonist = visualBible?.protagonist ?? protagonistVisualDescription;
+
   const anchors = [
     protagonist,
     ...wardrobeProps.map(p => getPropDisplayName(p, visualBible)),
     location,
     'art style and genre'
   ].filter(Boolean);
-  sections.push(`DO NOT CHANGE\n${anchors.join(', ')}. Do not change the established lighting direction, color palette, or rendering style.`);
 
-  return sections.join('\n\n');
+  return [
+    'TASK\nCreate the next illustrated story beat.',
+    description,
+    `DO NOT CHANGE\n${anchors.join(', ')}. Do not change the established lighting direction, color palette, or rendering style.`
+  ].join('\n\n');
 };
 
 export const validateVisualPrompt = (state: GameState): string[] => {

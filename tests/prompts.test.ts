@@ -246,6 +246,8 @@ describe('buildImagePrompt', () => {
     expect(prompt).toContain('right hand:');
     expect(prompt).toContain('CURRENT WARDROBE');
     expect(prompt).toContain('blue cloak');
+    expect(prompt).toContain('MOOD');
+    expect(prompt).toContain('tense');
   });
 
   it('should ask the story prompt to emit visualBible and renderSpecification', () => {
@@ -307,6 +309,8 @@ describe('buildImagePrompt', () => {
     expect(prompt).toContain('PREVIOUS BEAT');
     expect(prompt).toContain('A smoky tavern');
     expect(prompt).toContain('A forest path');
+    expect((prompt.match(/TASK/g) || []).length).toBe(1);
+    expect((prompt.match(/DO NOT CHANGE/g) || []).length).toBe(1);
   });
 });
 
