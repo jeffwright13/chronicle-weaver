@@ -140,10 +140,27 @@ for full reference-image pipeline.
 6. Heavier long-term: store and pass canonical reference images for the
    protagonist, sidekicks, and key objects.
 
-**Recommended first slice:** Add the `RenderSpecification` fields and explicit
-hand/wardrobe/prop tracking to `GameState`, then build the image prompt from
-those structured records. This gives the most continuity gains for the least
-new infrastructure.
+**Completed slice (text-only):** `RenderSpecification` now includes `time`,
+`weather`, `camera` (shot/angle/lens/axis), `wardrobe`, `visible_objects`, and
+per-character fields (`id`, `position`, `expression`, `gaze`, `left_hand`,
+`right_hand`). `buildImagePrompt` compiles these into a sectioned prompt with
+explicit `IDENTITY REFERENCES`, `CURRENT WARDROBE`, `OBJECT CONTINUITY`,
+`LOCATION CONTINUITY`, `PREVIOUS BEAT`, `CHANGES FOR THIS BEAT`, `CAMERA`, and
+`DO NOT CHANGE` sections. This gives the most continuity gains for the least
+new infrastructure and keeps the image call text-only (no reference images yet).
+
+**Next slices:**
+
+1. Image-level continuity validation with a vision model (compare generated
+   image against `RenderSpecification` and `VisualBible`).
+2. Generate and store canonical reference images for the protagonist, recurring
+   characters, key props, and recurring locations; pass them to the image model
+   on each beat.
+3. Inpainting / image-to-image routing for small changes (open door, new
+   expression, different hand position).
+4. Master backgrounds and compositing for recurring locations.
+5. Optional character-specific identity adapter / LoRA once the state system is
+   fully stable.
 
 ## Cost and latency
 

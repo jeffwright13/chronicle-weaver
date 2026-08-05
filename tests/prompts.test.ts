@@ -185,18 +185,69 @@ describe('buildImagePrompt', () => {
       }
     };
     const prompt = buildImagePrompt(state);
-    expect(prompt).toContain('Protagonist: A young woman with a silver cloak');
-    expect(prompt).toContain('A young woman with a silver cloak (standing alert)');
+    expect(prompt).toContain('IDENTITY REFERENCES');
+    expect(prompt).toContain('A young woman with a silver cloak');
+    expect(prompt).toContain('standing alert');
     expect(prompt).toContain('A raven perched on a branch');
-    expect(prompt).toContain('Props:');
+    expect(prompt).toContain('OBJECT CONTINUITY');
     expect(prompt).toContain('lantern, held in the right hand');
-    expect(prompt).toContain('Wardrobe:');
+    expect(prompt).toContain('CURRENT WARDROBE');
     expect(prompt).toContain('dagger');
     expect(prompt).not.toContain('dagger, worn');
     expect(prompt).not.toContain('map');
-    expect(prompt).toContain('Location: A twisted, moss-covered forest with crooked oaks');
-    expect(prompt).toContain('Mood: tense');
-    expect(prompt).toContain('Changes from last beat');
+    expect(prompt).toContain('LOCATION CONTINUITY');
+    expect(prompt).toContain('A twisted, moss-covered forest with crooked oaks');
+    expect(prompt).toContain('tense');
+    expect(prompt).toContain('CHANGES FOR THIS BEAT');
+    expect(prompt).toContain('DO NOT CHANGE');
+  });
+
+  it('should include camera, time, weather, hands, expression, and wardrobe in the prompt', () => {
+    const state: GameState = {
+      storyText: 'A test scene.',
+      choices: [],
+      inventory: ['blue cloak'],
+      currentQuest: 'Quest',
+      visualPrompt: 'A test',
+      worldStyle: 'Fantasy',
+      genre: 'Fantasy',
+      targetLanguage: 'English',
+      proficiency: ProficiencyLevel.BEGINNER,
+      visualBible: {
+        protagonist: 'A young knight with a chin scar',
+        recurringCharacters: {},
+        locations: { 'ruined library': 'A ruined library' },
+        props: {}
+      },
+      renderSpecification: {
+        location: 'ruined library',
+        time: 'late afternoon',
+        weather: 'light rain',
+        camera: { shot: 'medium-wide', angle: 'eye level', lens_feel: '35mm', axis: 'facing north wall' },
+        wardrobe: 'blue cloak',
+        characters: [
+          { id: 'mara', name: 'Mara', description: 'A young knight', expression: 'wary concentration', gaze: 'toward the crystal', left_hand: 'lantern', right_hand: 'crystal' }
+        ],
+        props: [{ name: 'lantern', state: 'held_left' }],
+        changes: ['chest is now open'],
+        mood: 'tense'
+      }
+    };
+    const prompt = buildImagePrompt(state);
+    expect(prompt).toContain('late afternoon');
+    expect(prompt).toContain('light rain');
+    expect(prompt).toContain('medium-wide');
+    expect(prompt).toContain('eye level');
+    expect(prompt).toContain('35mm');
+    expect(prompt).toContain('facing north wall');
+    expect(prompt).toContain('wary concentration');
+    expect(prompt).toContain('toward the crystal');
+    expect(prompt).toContain('left hand: lantern');
+    expect(prompt).toContain('right hand:');
+    expect(prompt).toContain('CURRENT WARDROBE');
+    expect(prompt).toContain('blue cloak');
+    expect(prompt).toContain('MOOD');
+    expect(prompt).toContain('tense');
   });
 
   it('should ask the story prompt to emit visualBible and renderSpecification', () => {
@@ -255,9 +306,11 @@ describe('buildImagePrompt', () => {
       }
     };
     const prompt = buildImagePrompt(current, previous);
-    expect(prompt).toContain('Previous scene:');
+    expect(prompt).toContain('PREVIOUS BEAT');
     expect(prompt).toContain('A smoky tavern');
     expect(prompt).toContain('A forest path');
+    expect((prompt.match(/TASK/g) || []).length).toBe(1);
+    expect((prompt.match(/DO NOT CHANGE/g) || []).length).toBe(1);
   });
 });
 

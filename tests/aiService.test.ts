@@ -79,6 +79,16 @@ describe('Gemini story schema', () => {
     expect(properties.visualBible).toEqual({ type: Type.OBJECT });
     expect(properties.renderSpecification.type).toBe(Type.OBJECT);
     expect(properties.renderSpecification.properties?.location).toEqual({ type: Type.STRING });
+    expect(properties.renderSpecification.properties?.time).toEqual({ type: Type.STRING });
+    expect(properties.renderSpecification.properties?.weather).toEqual({ type: Type.STRING });
+    expect(properties.renderSpecification.properties?.camera?.properties?.shot).toEqual({ type: Type.STRING });
+    expect(properties.renderSpecification.properties?.camera?.properties?.angle).toEqual({ type: Type.STRING });
+    expect(properties.renderSpecification.properties?.camera?.properties?.lens_feel).toEqual({ type: Type.STRING });
+    expect(properties.renderSpecification.properties?.camera?.properties?.axis).toEqual({ type: Type.STRING });
+    expect(properties.renderSpecification.properties?.characters?.items?.properties?.left_hand).toEqual({ type: Type.STRING });
+    expect(properties.renderSpecification.properties?.characters?.items?.properties?.right_hand).toEqual({ type: Type.STRING });
+    expect(properties.renderSpecification.properties?.characters?.items?.properties?.expression).toEqual({ type: Type.STRING });
+    expect(properties.renderSpecification.properties?.characters?.items?.properties?.gaze).toEqual({ type: Type.STRING });
     expect(properties.renderSpecification.properties?.props?.items?.properties?.state?.enum).toEqual([
       'held_left', 'held_right', 'worn', 'visible_nearby', 'inventory_not_visible'
     ]);

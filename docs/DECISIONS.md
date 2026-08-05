@@ -99,3 +99,20 @@ so users can read the beat while they wait.
 compiled prompt for the previous beat is prepended as `Previous scene: ...`. This
 gives the image model a textual memory of the last frame without requiring extra
 storage or API calls.
+
+## 2026-08-04 — Sectioned image prompts from a richer RenderSpecification
+
+To get closer to a true continuity workflow without the cost of reference images,
+we expanded `RenderSpecification` with `time`, `weather`, `camera` (shot, angle,
+lens_feel, axis), `wardrobe`, `visible_objects`, and per-character fields
+(`id`, `position`, `expression`, `gaze`, `left_hand`, `right_hand`). The story
+prompt now asks the narrative LLM to emit this structured data. `buildImagePrompt`
+compiles it into a sectioned, constraint-heavy prompt with headers such as
+`IDENTITY REFERENCES`, `CURRENT WARDROBE`, `OBJECT CONTINUITY`, `LOCATION
+CONTINUITY`, `PREVIOUS BEAT`, `CHANGES FOR THIS BEAT`, `CAMERA`, and `DO NOT
+CHANGE`. The goal is to give the image model more exact constraints in text form
+before we move on to actual image references, inpainting, or compositing.
+
+We also added `VisualBible.outfits` so the protagonist's identity and current
+wardrobe can be managed as separate canonical records, supporting the
+identity-vs-wardrobe separation that ChatGPT recommended.

@@ -1,5 +1,5 @@
 import { GoogleGenAI, Type } from "@google/genai";
-import { GameState, ImageSize, AIProvider, ProficiencyLevel, VisualBible, RenderSpecification } from "./types";
+import { GameState, ImageSize, AIProvider, ProficiencyLevel, VisualBible, RenderCharacter, RenderSpecification } from "./types";
 import { buildChatSystemInstruction, getImageStylePrompt } from "./prompts";
 
 const PRICING = {
@@ -94,19 +94,38 @@ const isPropState = (value: unknown): value is RenderSpecification['props'][numb
 // in the response schema; we leave visualBible as a bare OBJECT and validate
 // and coerce the shape in normalizeGameState.
 
+export const GEMINI_CAMERA_SCHEMA = {
+  type: Type.OBJECT,
+  properties: {
+    shot: { type: Type.STRING },
+    angle: { type: Type.STRING },
+    lens_feel: { type: Type.STRING },
+    axis: { type: Type.STRING }
+  }
+};
+
 export const GEMINI_RENDER_SPECIFICATION_SCHEMA = {
   type: Type.OBJECT,
   properties: {
     location: { type: Type.STRING },
-    camera: { type: Type.STRING },
+    time: { type: Type.STRING },
+    weather: { type: Type.STRING },
+    camera: GEMINI_CAMERA_SCHEMA,
+    wardrobe: { type: Type.STRING },
     characters: {
       type: Type.ARRAY,
       items: {
         type: Type.OBJECT,
         properties: {
+          id: { type: Type.STRING },
           name: { type: Type.STRING },
           description: { type: Type.STRING },
-          pose: { type: Type.STRING }
+          position: { type: Type.STRING },
+          pose: { type: Type.STRING },
+          expression: { type: Type.STRING },
+          gaze: { type: Type.STRING },
+          left_hand: { type: Type.STRING },
+          right_hand: { type: Type.STRING }
         },
         required: ['description']
       }
@@ -122,6 +141,7 @@ export const GEMINI_RENDER_SPECIFICATION_SCHEMA = {
         required: ['name']
       }
     },
+    visible_objects: { type: Type.ARRAY, items: { type: Type.STRING } },
     changes: { type: Type.ARRAY, items: { type: Type.STRING } },
     mood: { type: Type.STRING }
   },
@@ -561,14 +581,48 @@ const coerceVisualBible = (value: unknown, overrides?: VisualBible): VisualBible
   const recurringCharacters = coerceToStringRecord(raw.recurringCharacters) ?? overrides?.recurringCharacters;
   const locations = coerceToStringRecord(raw.locations) ?? overrides?.locations;
   const props = coerceToStringRecord(raw.props) ?? overrides?.props;
-  if (protagonist === undefined && recurringCharacters === undefined && locations === undefined && props === undefined) {
+  const outfits = coerceToStringRecord(raw.outfits) ?? overrides?.outfits;
+  if (protagonist === undefined && recurringCharacters === undefined && locations === undefined && props === undefined && outfits === undefined) {
     return overrides;
   }
   return {
     protagonist: protagonist ?? '',
     recurringCharacters: recurringCharacters ?? {},
     locations: locations ?? {},
-    props: props ?? {}
+    props: props ?? {},
+    outfits: outfits ?? {}
+  };
+};
+
+const coerceCamera = (value: unknown): RenderSpecification['camera'] => {
+  if (typeof value === 'string') {
+    return value ? { shot: value } : undefined;
+  }
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
+  const raw = value as Record<string, unknown>;
+  const shot = typeof raw.shot === 'string' ? raw.shot : undefined;
+  const angle = typeof raw.angle === 'string' ? raw.angle : undefined;
+  const lens_feel = typeof raw.lens_feel === 'string' ? raw.lens_feel : undefined;
+  const axis = typeof raw.axis === 'string' ? raw.axis : undefined;
+  if (!shot && !angle && !lens_feel && !axis) return undefined;
+  return { shot, angle, lens_feel, axis };
+};
+
+const coerceRenderCharacter = (value: unknown): RenderCharacter | undefined => {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
+  const raw = value as Record<string, unknown>;
+  const description = typeof raw.description === 'string' ? raw.description : '';
+  if (!description) return undefined;
+  return {
+    id: typeof raw.id === 'string' ? raw.id : undefined,
+    name: typeof raw.name === 'string' ? raw.name : undefined,
+    description,
+    position: typeof raw.position === 'string' ? raw.position : undefined,
+    pose: typeof raw.pose === 'string' ? raw.pose : undefined,
+    expression: typeof raw.expression === 'string' ? raw.expression : undefined,
+    gaze: typeof raw.gaze === 'string' ? raw.gaze : undefined,
+    left_hand: typeof raw.left_hand === 'string' ? raw.left_hand : undefined,
+    right_hand: typeof raw.right_hand === 'string' ? raw.right_hand : undefined
   };
 };
 
@@ -576,14 +630,7 @@ const coerceRenderSpecification = (value: unknown): RenderSpecification | undefi
   if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
   const raw = value as Record<string, unknown>;
   const characters = Array.isArray(raw.characters)
-    ? raw.characters.filter(c => c && typeof c === 'object').map(c => {
-        const char = c as Record<string, unknown>;
-        return {
-          name: typeof char.name === 'string' ? char.name : undefined,
-          description: typeof char.description === 'string' ? char.description : '',
-          pose: typeof char.pose === 'string' ? char.pose : undefined
-        };
-      }).filter(c => c.description)
+    ? raw.characters.map(coerceRenderCharacter).filter((c): c is RenderCharacter => c !== undefined)
     : [];
   const props = Array.isArray(raw.props)
     ? raw.props.filter(p => p && typeof p === 'object').map(p => {
@@ -596,16 +643,26 @@ const coerceRenderSpecification = (value: unknown): RenderSpecification | undefi
     : [];
   const changes = Array.isArray(raw.changes) ? raw.changes.filter(s => typeof s === 'string').map(String) : [];
   const location = typeof raw.location === 'string' ? raw.location : '';
-  const camera = typeof raw.camera === 'string' ? raw.camera : undefined;
+  const time = typeof raw.time === 'string' ? raw.time : undefined;
+  const weather = typeof raw.weather === 'string' ? raw.weather : undefined;
+  const camera = coerceCamera(raw.camera);
+  const wardrobe = typeof raw.wardrobe === 'string' ? raw.wardrobe : undefined;
+  const visible_objects = Array.isArray(raw.visible_objects)
+    ? raw.visible_objects.filter(s => typeof s === 'string').map(String)
+    : undefined;
   const mood = typeof raw.mood === 'string' ? raw.mood : undefined;
-  if (!location && !characters.length && !props.length && !changes.length && !camera && !mood) {
+  if (!location && !characters.length && !props.length && !changes.length && !camera && !mood && !time && !weather) {
     return undefined;
   }
   return {
     location,
+    time,
+    weather,
     camera,
+    wardrobe,
     characters,
     props,
+    visible_objects,
     changes,
     mood
   };
