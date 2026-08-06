@@ -403,7 +403,8 @@ const App: React.FC = () => {
     const genre = gameState.genre.toLowerCase();
     if (genre.includes('fantasy')) return 'font-fantasy';
     if (genre.includes('80s') || genre.includes('horror')) return 'font-80s text-xs';
-    if (genre.includes('cyberpunk') || genre.includes('steampunk')) return 'font-data';
+    if (genre.includes('cyberpunk')) return 'font-cyberpunk';
+    if (genre.includes('steampunk')) return 'font-steampunk';
     return 'font-inter';
   };
 
@@ -521,10 +522,10 @@ const App: React.FC = () => {
               <label className="text-xs font-black uppercase tracking-[0.3em] text-slate-500 block mb-2">Initialize Thread Genre</label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 {[
-                  { id: "High Fantasy", label: "⚔️ High Fantasy", color: "hover:bg-amber-900/10 hover:border-amber-700/40" },
+                  { id: "High Fantasy", label: "⚔️ Fantasy", color: "hover:bg-amber-900/10 hover:border-amber-700/40" },
                   { id: "Cyberpunk", label: "🌆 Cyberpunk 2099", color: "hover:bg-cyan-900/10 hover:border-cyan-700/40" },
                   { id: "80s Sci-Fi Horror", label: "📼 VHS Horror", color: "bg-rose-900/10 border-rose-800/40 hover:bg-rose-900/30 hover:border-rose-700" },
-                  { id: "Steampunk", label: "⚙️ Victorian Steam", color: "hover:bg-orange-900/10 hover:border-orange-700/40" }
+                  { id: "Steampunk", label: "⚙️ Steampunk", color: "hover:bg-orange-900/10 hover:border-orange-700/40" }
                 ].map(genre => (
                   <button key={genre.id} onClick={() => startGame(genre.id)} className={`group p-6 rounded-[2rem] transition-all border border-slate-800 bg-slate-900/40 text-left ${genre.color}`}>
                     <span className="block text-slate-200 text-lg font-black group-hover:translate-x-1 transition-transform">{genre.label}</span>

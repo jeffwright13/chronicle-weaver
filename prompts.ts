@@ -9,7 +9,7 @@ export const STYLE_PROMPTS: Record<string, string> = {
   'High Fantasy': 'high fantasy oil painting, epic lighting, rich color palette, dramatic shadows',
   'Fantasy': 'high fantasy oil painting, epic lighting, rich color palette, dramatic shadows',
   'Cyberpunk': 'neon-lit cyberpunk cityscape, rain-slicked streets, holograms and glowing signs',
-  'Steampunk': 'Victorian steampunk world with brass gears, leather, goggles, and warm amber lighting',
+  'Steampunk': 'steampunk world of brass gears, clockwork, steam pipes, leather straps, goggles, airships, warm amber and copper lighting, industrial fantastical machinery',
   '80s Sci-Fi Horror': EIGHTIES_VHS_STYLE,
 };
 
