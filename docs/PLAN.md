@@ -180,3 +180,40 @@ is worth it.
    description foundation is in place.
 5. **API resiliency (#2)** last — do once the other improvements are stable so
    the abstraction is based on the real prompt structure.
+
+## Playtesting notes (to revisit)
+
+Observed issues and ideas from actual runs. These are not yet planned; capture
+here so they are not lost.
+
+### Visual continuity
+
+- Characters still drift noticeably across beats. Image-level continuity
+  validation (with a vision model) may be required, but it should be a
+  user-selectable toggle so players can choose the continuity/cost trade-off.
+- Sometimes the story text and image diverge. Example: an elf "took aim at an
+  enemy with a bow and arrow" in the text, but the image showed her still
+  crouching in the woods with the bow not readied. This is a failure of the
+  `RenderSpecification` either being ignored by the image model or not being
+  specific enough; worth watching after the sectioned-prompt changes land.
+- An earlier design note said user faces should be hidden, which produced awkward
+  body stances (e.g., two characters about to fight both facing away from the
+  camera instead of each other). This rule may need revisiting.
+
+### Story and language
+
+- Tense consistency across themes may be off. Fantasy appears to use past-tense
+  third-person narration, but other themes sometimes use present tense.
+  Consider making tense a UI-selectable setting, or tying it to proficiency, or
+  both (proficiency default + optional user override).
+- English content does not seem to honor the Proficiency setting, while Spanish
+  does. Other languages are unverified. Likely a prompt issue for English.
+
+### UI / theme polish
+
+- Image Quality should default to `fast`.
+- Rename thread-genre labels: `High Fantasy` → `Fantasy`, `Victorian Steam` →
+  `Steampunk`.
+- Steampunk theme needs a more steampunk-appropriate font and the images are
+  currently too Victorian rather than steampunk.
+- Cyberpunk 2099 font is not dystopian enough and could be improved.
