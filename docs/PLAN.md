@@ -190,30 +190,56 @@ here so they are not lost.
 
 - Characters still drift noticeably across beats. Image-level continuity
   validation (with a vision model) may be required, but it should be a
-  user-selectable toggle so players can choose the continuity/cost trade-off.
+  user-selectable toggle so players can choose the continuity/cost trade-off.  
+  *Root cause:* the image model still receives only a text prompt; even a rich
+  `RenderSpecification` is no guarantee the model will honor every identity and
+  wardrobe constraint. *Effort: medium* for text-only validation, *large* for
+  reference-image pipeline, *large* for identity adapter/LoRA.
 - Sometimes the story text and image diverge. Example: an elf "took aim at an
   enemy with a bow and arrow" in the text, but the image showed her still
-  crouching in the woods with the bow not readied. This is a failure of the
-  `RenderSpecification` either being ignored by the image model or not being
-  specific enough; worth watching after the sectioned-prompt changes land.
+  crouching in the woods with the bow not readied.  
+  *Root cause:* the sectioned prompt has no explicit weighting mechanism, so the
+  image model may favor the `IDENTITY` / `LOCATION` sections over the `CHANGES`
+  section; action keywords such as "aiming" may also be missing from
+  `RenderCharacter.pose` / `gaze` / `left_hand` / `right_hand` unless the LLM
+  emits them precisely. *Effort: small-to-medium* for prompt engineering, *medium*
+  for image-level validation that rejects/re-generates mismatches.
 - An earlier design note said user faces should be hidden, which produced awkward
   body stances (e.g., two characters about to fight both facing away from the
-  camera instead of each other). This rule may need revisiting.
+  camera instead of each other). This rule may need revisiting.  
+  *Root cause:* no current code enforces hidden faces, so the awkward poses may
+  come from the `STYLE_PROMPTS` or from the image model defaulting to
+  non-confrontational compositions; the prompt also lacks a camera/face-on
+  directive for action scenes. *Effort: small* to add camera/pose guidance or
+  remove any implicit hidden-face rule if found; *medium* to tune style prompts.
 
 ### Story and language
 
 - Tense consistency across themes may be off. Fantasy appears to use past-tense
-  third-person narration, but other themes sometimes use present tense.
-  Consider making tense a UI-selectable setting, or tying it to proficiency, or
-  both (proficiency default + optional user override).
+  third-person narration, but other themes sometimes use present tense.  
+  *Root cause:* `buildStoryPrompt` does not explicitly mandate a narrative tense,
+  so the LLM defaults vary by genre/style. *Effort: small* to add a tense
+  directive to `buildStoryPrompt`; *small* to add a UI toggle; *small* to tie it
+  to proficiency with a user override.
 - English content does not seem to honor the Proficiency setting, while Spanish
-  does. Other languages are unverified. Likely a prompt issue for English.
+  does. Other languages are unverified. Likely a prompt issue for English.  
+  *Root cause:* `getStoryDirective` short-circuits to `Write the story and choices
+  in English.` and ignores the proficiency tier. *Effort: small*.
 
 ### UI / theme polish
 
-- Image Quality should default to `fast`.
+- Image Quality should default to `fast`.  
+  *Root cause:* `App.tsx` initializes `imageQuality` to `'standard'`. *Effort:
+  tiny*.
 - Rename thread-genre labels: `High Fantasy` → `Fantasy`, `Victorian Steam` →
-  `Steampunk`.
+  `Steampunk`.  
+  *Root cause:* hardcoded labels in `App.tsx`. *Effort: tiny*.
 - Steampunk theme needs a more steampunk-appropriate font and the images are
-  currently too Victorian rather than steampunk.
-- Cyberpunk 2099 font is not dystopian enough and could be improved.
+  currently too Victorian rather than steampunk.  
+  *Root cause:* both Cyberpunk and Steampunk share the `font-data` class (VT323
+  monospace), and `STYLE_PROMPTS['Steampunk']` is a generic Victorian-steampunk
+  blend that over-emphasizes Victorian. *Effort: small* for labels/font/style
+  prompt split, *medium* for richer per-genre visual directives.
+- Cyberpunk 2099 font is not dystopian enough and could be improved.  
+  *Root cause:* same shared `font-data` class (VT323). *Effort: small* to add a
+  dedicated cyberpunk font and separate `getGenreFontClass` mapping.
