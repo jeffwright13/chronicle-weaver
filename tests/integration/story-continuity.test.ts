@@ -248,6 +248,13 @@ async function runCombo(
     });
 
     const response = await generateStoryBeat(prompt, provider);
+
+    const rawVisualBible = response.data.visualBible;
+    const rawRegression = checkVisualBibleRegression(visualBible, rawVisualBible).hard;
+    if (rawRegression.length) {
+      hardFails.push(`beat ${beat + 2} raw visualBible dropped entries: ${rawRegression.join('; ')}`);
+    }
+
     const next = normalizeGameState(response.data, {
       targetLanguage: current.targetLanguage,
       proficiency: current.proficiency,

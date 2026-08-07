@@ -133,4 +133,32 @@ describe('normalizeGameState', () => {
     expect(state.visualBible).toEqual(bible);
     expect(state.renderSpecification).toBeUndefined();
   });
+
+  it('should deep-merge visualBible instead of replacing categories', () => {
+    const previousBible = {
+      protagonist: 'A cloaked figure',
+      recurringCharacters: { guard: 'A stern guard' },
+      locations: { river: 'River Nimbra', tavern: 'A smoky tavern' },
+      props: { net: 'A fishing net' }
+    };
+    const state = normalizeGameState({
+      storyText: 'A scene',
+      choices: ['A'],
+      inventory: [],
+      currentQuest: 'Quest',
+      visualPrompt: 'prompt',
+      worldStyle: 'fantasy',
+      genre: 'Fantasy',
+      visualBible: {
+        locations: { market: 'A bustling market' }
+      }
+    }, { visualBible: previousBible });
+    expect(state.visualBible).toEqual({
+      protagonist: 'A cloaked figure',
+      recurringCharacters: { guard: 'A stern guard' },
+      locations: { river: 'River Nimbra', tavern: 'A smoky tavern', market: 'A bustling market' },
+      props: { net: 'A fishing net' },
+      outfits: {}
+    });
+  });
 });

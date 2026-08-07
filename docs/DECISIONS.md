@@ -156,3 +156,19 @@ by capturing `comboIndex` into a `const` inside the registration loop, before
 calling `it()`, so each callback closes over its own snapshot.
 
 Run with `npm run test:integration`.
+
+## 2026-08-07 — Fix visualBible continuity between beats
+
+`visualBible` was being treated as a per-beat snapshot rather than a cumulative
+catalog. `coerceVisualBible` replaced entire categories (`locations`, `props`,
+etc.) when the LLM returned only the current scene's entries, dropping
+previously established locations like `River Nimbra` and props like `fishing net`.
+
+Fixed three ways:
+
+1. `coerceVisualBible` now deep-merges within each category, so old entries are
+   preserved and new entries are added without losing the catalog.
+2. `buildStoryPrompt` explicitly instructs the LLM to carry every existing
+   `visualBible` key forward and only add new ones.
+3. The continuity integration test now checks the raw LLM `visualBible` output
+   (before the merge safety net) to ensure the prompt is being followed.

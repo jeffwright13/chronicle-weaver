@@ -183,13 +183,15 @@ is worth it.
 
 ## Known regressions
 
-- `visualBible` entries are dropped between beats. The integration test
-  (`npm run test:integration`, seed `1786083132478`) surfaced a case where
-  `English / intermediate / High Fantasy` lost `location "River Nimbra"` and
-  `prop "fishing net"` in beats 2 and 3. Tracked in
-  [Issue #13](https://github.com/jeffwright13/chronicle-weaver/issues/13).
-
 - API keys are not loaded from environment variables (e.g. `.env` at repo
   root). The app only reads from `localStorage`, so keys set in the UI are
   required. Tracked in
   [Issue #14](https://github.com/jeffwright13/chronicle-weaver/issues/14).
+
+## Resolved regressions
+
+- `visualBible` entries are dropped between beats. The app now deep-merges
+  `visualBible` catalogs and the continuation prompt explicitly requires the
+  LLM to keep every existing key. The integration test also validates the
+  raw LLM output to catch any remaining prompt failures. See
+  [Issue #13](https://github.com/jeffwright13/chronicle-weaver/issues/13).
