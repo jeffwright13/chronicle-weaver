@@ -483,36 +483,31 @@ const App: React.FC = () => {
             </div>
             <div className="mb-12">
               <div className="bg-slate-950/40 border border-slate-800/60 rounded-2xl p-6">
-                <div className="flex justify-between items-center">
-                  <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">IMAGE QUALITY</span>
+                <div className="flex justify-between items-center flex-wrap gap-4">
+                  <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">IMAGES</span>
                   <div className="flex gap-2">
                     {[
-                      { val: 'standard' as const, lab: 'Standard' },
-                      { val: 'fast' as const, lab: 'Fast' }
-                    ].map(quality => (
-                      <button 
-                        key={quality.val} 
-                        onClick={() => setImageQuality(quality.val)} 
-                        className={`px-3 py-2 text-[10px] rounded-lg border font-black transition-all ${imageQuality === quality.val ? 'bg-indigo-600 border-indigo-500 text-white' : 'border-slate-700 text-slate-500 bg-slate-900/60 hover:text-slate-300'}`}
+                      { val: 'none' as const, lab: 'No Image' },
+                      { val: 'fast' as const, lab: 'Fast' },
+                      { val: 'standard' as const, lab: 'Standard' }
+                    ].map(mode => (
+                      <button
+                        key={mode.val}
+                        onClick={() => {
+                          if (mode.val === 'none') {
+                            setTextOnlyMode(true);
+                          } else {
+                            setTextOnlyMode(false);
+                            setImageQuality(mode.val);
+                          }
+                        }}
+                        className={`px-3 py-2 text-[10px] rounded-lg border font-black transition-all ${(mode.val === 'none' ? textOnlyMode : !textOnlyMode && imageQuality === mode.val) ? 'bg-indigo-600 border-indigo-500 text-white' : 'border-slate-700 text-slate-500 bg-slate-900/60 hover:text-slate-300'}`}
+                        title={mode.val === 'none' ? 'Text only; no image generation' : `Image quality: ${mode.lab}`}
                       >
-                        {quality.lab}
+                        {mode.lab}
                       </button>
                     ))}
                   </div>
-                </div>
-              </div>
-            </div>
-            <div className="mb-12">
-              <div className="bg-slate-950/40 border border-slate-800/60 rounded-2xl p-6">
-                <div className="flex justify-between items-center">
-                  <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">TEXT-ONLY MODE</span>
-                  <button
-                    onClick={() => setTextOnlyMode(!textOnlyMode)}
-                    className={`px-3 py-2 text-[10px] rounded-lg border font-black transition-all ${textOnlyMode ? 'bg-emerald-600 border-emerald-500 text-white' : 'border-slate-700 text-slate-500 bg-slate-900/60 hover:text-slate-300'}`}
-                    title={textOnlyMode ? 'Images disabled; faster and cheaper' : 'Images enabled'}
-                  >
-                    {textOnlyMode ? 'ON' : 'OFF'}
-                  </button>
                 </div>
               </div>
             </div>
