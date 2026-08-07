@@ -123,9 +123,6 @@ const App: React.FC = () => {
     const storedFs = localStorage.getItem('PREF_FONT_SIZE');
     if (storedFs) setFontSize(parseInt(storedFs));
 
-    const storedTextOnly = localStorage.getItem('PREF_TEXT_ONLY');
-    if (storedTextOnly) setTextOnlyMode(storedTextOnly === 'true');
-
     const handleFsChange = () => setIsFullscreen(!!document.fullscreenElement);
     document.addEventListener('fullscreenchange', handleFsChange);
     return () => document.removeEventListener('fullscreenchange', handleFsChange);
