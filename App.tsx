@@ -28,7 +28,14 @@ const App: React.FC = () => {
   const [imageSize, setImageSize] = useState<ImageSize>(ImageSize.K1);
   const [useHighRes, setUseHighRes] = useState(false);
   const [imageQuality, setImageQuality] = useState<'standard' | 'fast'>('fast');
-  const [textOnlyMode, setTextOnlyMode] = useState(false);
+  const [textOnlyMode, setTextOnlyMode] = useState(() => {
+    try {
+      const stored = localStorage.getItem('PREF_TEXT_ONLY');
+      return stored ? stored === 'true' : false;
+    } catch {
+      return false;
+    }
+  });
   const [textCase, setTextCase] = useState<TextCase>('normal');
   const [fontSize, setFontSize] = useState(16);
   const [showKeyModal, setShowKeyModal] = useState(false);
@@ -116,10 +123,18 @@ const App: React.FC = () => {
     const storedFs = localStorage.getItem('PREF_FONT_SIZE');
     if (storedFs) setFontSize(parseInt(storedFs));
 
+    const storedTextOnly = localStorage.getItem('PREF_TEXT_ONLY');
+    if (storedTextOnly) setTextOnlyMode(storedTextOnly === 'true');
+
     const handleFsChange = () => setIsFullscreen(!!document.fullscreenElement);
     document.addEventListener('fullscreenchange', handleFsChange);
     return () => document.removeEventListener('fullscreenchange', handleFsChange);
   }, []);
+
+  // Persist text-only mode preference
+  useEffect(() => {
+    localStorage.setItem('PREF_TEXT_ONLY', textOnlyMode.toString());
+  }, [textOnlyMode]);
 
   // Sync current game state to specific save slot
   useEffect(() => {
@@ -484,6 +499,20 @@ const App: React.FC = () => {
                       </button>
                     ))}
                   </div>
+                </div>
+              </div>
+            </div>
+            <div className="mb-12">
+              <div className="bg-slate-950/40 border border-slate-800/60 rounded-2xl p-6">
+                <div className="flex justify-between items-center">
+                  <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">TEXT-ONLY MODE</span>
+                  <button
+                    onClick={() => setTextOnlyMode(!textOnlyMode)}
+                    className={`px-3 py-2 text-[10px] rounded-lg border font-black transition-all ${textOnlyMode ? 'bg-emerald-600 border-emerald-500 text-white' : 'border-slate-700 text-slate-500 bg-slate-900/60 hover:text-slate-300'}`}
+                    title={textOnlyMode ? 'Images disabled; faster and cheaper' : 'Images enabled'}
+                  >
+                    {textOnlyMode ? 'ON' : 'OFF'}
+                  </button>
                 </div>
               </div>
             </div>
