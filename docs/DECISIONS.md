@@ -116,3 +116,28 @@ before we move on to actual image references, inpainting, or compositing.
 We also added `VisualBible.outfits` so the protagonist's identity and current
 wardrobe can be managed as separate canonical records, supporting the
 identity-vs-wardrobe separation that ChatGPT recommended.
+
+## 2026-08-05 — Add opt-in real-LLM inter-beat continuity integration test
+
+Added `tests/integration/story-continuity.test.ts`, an integration test that calls
+a real LLM and checks for inter-beat drift across a matrix of languages,
+proficiencies, and randomly chosen genres. It is opt-in: it only runs when
+`OPENAI_API_KEY`, `GEMINI_API_KEY`, or `CLAUDE_API_KEY`/`ANTHROPIC_API_KEY` is set.
+
+Key design choices:
+
+- **Seedable RNG:** `CONTINUITY_TEST_SEED` makes a run fully deterministic
+  (same genre and path choices). If omitted, a random seed is generated and
+  printed so a failing random run can be reproduced.
+- **Random genre and path:** Both are chosen with the seeded RNG to avoid
+  path-order and genre bias.
+- **Node environment with a localStorage polyfill:** The test runs under
+  `// @vitest-environment node` so it has real `fetch`; it supplies a minimal
+  `localStorage` shim for `aiService.ts`.
+- **Checks:** repeated n-grams, visualBible regressions, quest cycling, inventory
+  drops without explanation, language markers, and proficiency-appropriate
+  sentence length.
+- **Result logging:** Each combo is logged as a JSON line to `test-results/`
+  (gitignored) and the console.
+
+Run with `npm run test:integration`.
