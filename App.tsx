@@ -104,6 +104,7 @@ const App: React.FC = () => {
   const [selectedProvider, setSelectedProvider] = useState<AIProvider>(AIProvider.OPENAI);
   const [targetLanguage, setTargetLanguage] = useState('English');
   const [proficiency, setProficiency] = useState<ProficiencyLevel>(ProficiencyLevel.BEGINNER);
+  const [appVersion, setAppVersion] = useState('v?.?.?');
 
   const chatEndRef = useRef<HTMLDivElement>(null);
 
@@ -132,6 +133,20 @@ const App: React.FC = () => {
   useEffect(() => {
     localStorage.setItem('PREF_TEXT_ONLY', textOnlyMode.toString());
   }, [textOnlyMode]);
+
+  // Load version from package.json
+  useEffect(() => {
+    fetch('./package.json')
+      .then(response => response.json())
+      .then(data => {
+        if (data.version) {
+          setAppVersion(`v${data.version}`);
+        }
+      })
+      .catch(error => {
+        console.warn('Could not load version from package.json:', error);
+      });
+  }, []);
 
   // Sync current game state to specific save slot
   useEffect(() => {
@@ -430,9 +445,12 @@ const App: React.FC = () => {
         <div className="max-w-6xl w-full grid lg:grid-cols-6 gap-12 items-start">
           <div className="lg:col-span-4 bg-slate-900/60 backdrop-blur-xl rounded-[3.5rem] shadow-2xl p-10 sm:p-16 border border-slate-800/60 flex flex-col justify-center">
             <header className="mb-14 text-center lg:text-left">
-              <h1 className="text-6xl sm:text-7xl font-black mb-2 tracking-tight !text-transparent ![-webkit-text-fill-color:transparent] bg-clip-text bg-gradient-to-br from-blue-200 via-indigo-400 to-emerald-400">
-                Chronicle Weaver
-              </h1>
+              <div className="flex items-center gap-4 mb-2">
+                <h1 className="text-6xl sm:text-7xl font-black tracking-tight !text-transparent ![-webkit-text-fill-color:transparent] bg-clip-text bg-gradient-to-br from-blue-200 via-indigo-400 to-emerald-400">
+                  Chronicle Weaver
+                </h1>
+                <span className="text-sm font-bold text-slate-500 bg-slate-800/60 px-3 py-1 rounded-full">{appVersion}</span>
+              </div>
               <div className="h-1.5 w-56 rounded-full bg-gradient-to-r from-blue-200 via-indigo-400 to-emerald-400 mb-6" aria-hidden="true"></div>
               <p className="text-slate-400 text-xl font-medium leading-relaxed max-w-xl mx-auto lg:mx-0">
                 The loom of infinite destinies. Start a new thread and witness reality unfold.
