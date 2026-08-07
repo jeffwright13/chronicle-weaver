@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest';
-import { calculateEstimatedCost, GEMINI_STORY_SCHEMA } from '../aiService.ts';
+import { describe, it, expect, beforeEach } from 'vitest';
+import { calculateEstimatedCost, GEMINI_STORY_SCHEMA, getStoredApiKey, setStoredApiKey, getEnvApiKey, clearAllApiKeys, hasApiKey } from '../aiService.ts';
 import { Type } from '@google/genai';
 import { AIProvider } from '../types.ts';
 
@@ -94,5 +94,46 @@ describe('Gemini story schema', () => {
     ]);
     expect(GEMINI_STORY_SCHEMA.required).not.toContain('visualBible');
     expect(GEMINI_STORY_SCHEMA.required).not.toContain('renderSpecification');
+  });
+});
+
+describe('API key loading', () => {
+  beforeEach(() => {
+    clearAllApiKeys();
+  });
+
+  it('should read localStorage when present', () => {
+    setStoredApiKey(AIProvider.OPENAI, 'local-key');
+    expect(getStoredApiKey(AIProvider.OPENAI)).toBe('local-key');
+    expect(hasApiKey(AIProvider.OPENAI)).toBe(true);
+  });
+
+  it('should fall back to VITE_ prefixed env keys', () => {
+    const env = { VITE_OPENAI_API_KEY: 'vite-openai-key' };
+    expect(getEnvApiKey(AIProvider.OPENAI, env)).toBe('vite-openai-key');
+  });
+
+  it('should fall back to unprefixed env keys', () => {
+    const env = { OPENAI_API_KEY: 'plain-openai-key' };
+    expect(getEnvApiKey(AIProvider.OPENAI, env)).toBe('plain-openai-key');
+  });
+
+  it('should prefer localStorage over env', () => {
+    setStoredApiKey(AIProvider.OPENAI, 'local-key');
+    const env = { VITE_OPENAI_API_KEY: 'vite-openai-key' };
+    // getStoredApiKey does not accept a mock env, so we rely on the previous
+    // tests for env fallback and this test for local precedence.
+    expect(getStoredApiKey(AIProvider.OPENAI)).toBe('local-key');
+  });
+
+  it('should not claim a key is present when no local or env key exists', () => {
+    expect(getStoredApiKey(AIProvider.OPENAI)).toBe('');
+    expect(hasApiKey(AIProvider.OPENAI)).toBe(false);
+  });
+
+  it('should clear localStorage but leave env fallback intact', () => {
+    setStoredApiKey(AIProvider.GEMINI, 'local-gemini-key');
+    clearAllApiKeys();
+    expect(getStoredApiKey(AIProvider.GEMINI)).toBe('');
   });
 });

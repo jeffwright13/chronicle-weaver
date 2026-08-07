@@ -172,3 +172,16 @@ Fixed three ways:
    `visualBible` key forward and only add new ones.
 3. The continuity integration test now checks the raw LLM `visualBible` output
    (before the merge safety net) to ensure the prompt is being followed.
+
+## 2026-08-07 — Load API keys from environment variables
+
+The app only read API keys from `localStorage`, so keys set in `.env` or shell
+were ignored unless pasted into the UI. This made local development and CI
+unnecessarily frictionful.
+
+`getStoredApiKey` now falls back to environment variables when `localStorage` is
+empty. It supports both Vite's `VITE_` prefix (`VITE_OPENAI_API_KEY`,
+`VITE_GEMINI_API_KEY`, `VITE_CLAUDE_API_KEY`) and the plain names
+(`OPENAI_API_KEY`, `GEMINI_API_KEY`, `CLAUDE_API_KEY`, `ANTHROPIC_API_KEY`) for
+compatibility. `localStorage` still takes precedence when the user enters a key
+in the UI.

@@ -56,9 +56,25 @@ const handleClaudeError = (error: any) => {
 
 const API_KEY_STORAGE_PREFIX = 'CHRONICLE_WEAVER_API_KEY_';
 
+const ENV_API_KEY_MAP: Record<AIProvider, string[]> = {
+  [AIProvider.OPENAI]: ['VITE_OPENAI_API_KEY', 'OPENAI_API_KEY'],
+  [AIProvider.GEMINI]: ['VITE_GEMINI_API_KEY', 'GEMINI_API_KEY'],
+  [AIProvider.CLAUDE]: ['VITE_CLAUDE_API_KEY', 'CLAUDE_API_KEY', 'VITE_ANTHROPIC_API_KEY', 'ANTHROPIC_API_KEY']
+};
+
+export const getEnvApiKey = (provider: AIProvider, env?: Record<string, unknown>): string => {
+  const source = env ?? ((import.meta as any).env as Record<string, unknown> | undefined);
+  if (!source) return '';
+  for (const key of ENV_API_KEY_MAP[provider]) {
+    const value = source[key];
+    if (typeof value === 'string' && value) return value;
+  }
+  return '';
+};
+
 export const getStoredApiKey = (provider: AIProvider): string => {
   const key = localStorage.getItem(`${API_KEY_STORAGE_PREFIX}${provider}`);
-  return key || '';
+  return key || getEnvApiKey(provider) || '';
 };
 
 export const setStoredApiKey = (provider: AIProvider, key: string): void => {
