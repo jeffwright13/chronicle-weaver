@@ -10,6 +10,27 @@ describe('buildStoryPrompt', () => {
     expect(prompt).toContain('Return output as JSON');
   });
 
+  it('should apply proficiency constraints in English', () => {
+    const prompt = buildStoryPrompt({ genre: 'Fantasy', targetLanguage: 'English', proficiency: ProficiencyLevel.SUPERBEGINNER });
+    expect(prompt).toContain('superbeginner learner');
+    expect(prompt).toContain('most common words');
+    expect(prompt).toContain('very short sentences');
+  });
+
+  it('should request past tense for fantasy and present tense for other genres at intermediate and above', () => {
+    const fantasy = buildStoryPrompt({ genre: 'High Fantasy', targetLanguage: 'English', proficiency: ProficiencyLevel.INTERMEDIATE });
+    expect(fantasy).toContain('PAST TENSE');
+    const cyberpunk = buildStoryPrompt({ genre: 'Cyberpunk', targetLanguage: 'English', proficiency: ProficiencyLevel.INTERMEDIATE });
+    expect(cyberpunk).toContain('PRESENT TENSE');
+  });
+
+  it('should not add the genre tense directive for beginner or superbeginner', () => {
+    const fantasy = buildStoryPrompt({ genre: 'High Fantasy', targetLanguage: 'English', proficiency: ProficiencyLevel.BEGINNER });
+    expect(fantasy).not.toContain('Narrate the story in third-person');
+    const cyberpunk = buildStoryPrompt({ genre: 'Cyberpunk', targetLanguage: 'English', proficiency: ProficiencyLevel.SUPERBEGINNER });
+    expect(cyberpunk).not.toContain('Narrate the story in third-person');
+  });
+
   it('should support all supported languages', () => {
     for (const language of SUPPORTED_LANGUAGES.filter(l => l !== 'English')) {
       const prompt = buildStoryPrompt({ genre: 'Fantasy', targetLanguage: language, proficiency: ProficiencyLevel.INTERMEDIATE });
@@ -311,6 +332,37 @@ describe('buildImagePrompt', () => {
     expect(prompt).toContain('A forest path');
     expect((prompt.match(/TASK/g) || []).length).toBe(1);
     expect((prompt.match(/DO NOT CHANGE/g) || []).length).toBe(1);
+  });
+
+  it('should include camera guidance that faces the action for dramatic scenes', () => {
+    const state: GameState = {
+      storyText: 'A test scene.',
+      choices: [],
+      inventory: [],
+      currentQuest: 'Quest',
+      visualPrompt: 'A test',
+      worldStyle: 'Fantasy',
+      genre: 'Fantasy',
+      targetLanguage: 'English',
+      proficiency: ProficiencyLevel.BEGINNER,
+      visualBible: {
+        protagonist: 'A cloaked figure',
+        recurringCharacters: {},
+        locations: {},
+        props: {}
+      },
+      renderSpecification: {
+        location: 'forest',
+        camera: { shot: 'medium', angle: 'eye level' },
+        characters: [],
+        props: [],
+        changes: []
+      }
+    };
+    const prompt = buildImagePrompt(state);
+    expect(prompt).toContain('CAMERA');
+    expect(prompt).toContain('faces and expressions are visible');
+    expect(prompt).toContain('avoid having both characters turned away from the camera');
   });
 });
 
