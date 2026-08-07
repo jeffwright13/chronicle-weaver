@@ -143,4 +143,16 @@ Key design choices:
 - **Result logging:** Each combo is logged as a JSON line to `test-results/`
   (gitignored) and the console.
 
+## 2026-08-07 — Fix per-combo seed closure bug in the continuity integration test
+
+The per-combo seed introduced above didn't actually vary per combo: `comboIndex`
+was a `let` mutated after each `it()` call and read inside that test's async
+callback, but Vitest registers all `it()` blocks synchronously before running
+any of them, so by the time a callback ran, `comboIndex` had already reached
+its final post-loop value for every combo. All 8 combos silently got the same
+`comboSeed`, and therefore the same genre and choice path — the opposite of
+the "random genre and path... to avoid path-order and genre bias" goal. Fixed
+by capturing `comboIndex` into a `const` inside the registration loop, before
+calling `it()`, so each callback closes over its own snapshot.
+
 Run with `npm run test:integration`.

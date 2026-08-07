@@ -367,8 +367,9 @@ describe.runIf(shouldRunIntegration)('inter-beat story continuity (integration)'
 
   for (const language of languages) {
     for (const proficiency of proficiencies) {
+      const capturedIndex = comboIndex;
       it(`${language} / ${proficiency}`, async () => {
-        const comboSeed = suiteSeed + comboIndex;
+        const comboSeed = suiteSeed + capturedIndex;
         const rng = mulberry32(comboSeed);
         const genre = pickFrom(rng, GENRES);
         const result = await runCombo(provider, language, proficiency, genre, comboSeed, rng);
