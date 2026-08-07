@@ -194,7 +194,9 @@ is worth it.
   [Issue #13](https://github.com/jeffwright13/chronicle-weaver/issues/13).
 
 - API keys can now be provided via environment variables (e.g.
-  `VITE_OPENAI_API_KEY`, `VITE_GEMINI_API_KEY`, `VITE_CLAUDE_API_KEY` in a
-  `.env` file). `aiService.ts` falls back to these when `localStorage` is empty,
-  while `localStorage`/UI values still take precedence. See
+  `OPENAI_API_KEY`, `GEMINI_API_KEY`, `CLAUDE_API_KEY`, `ANTHROPIC_API_KEY` in
+  a `.env` file). `vite.config.ts` wires them into a build-time `__APP_ENV__`
+  object; `VITE_` prefixed variants are accepted and normalized at build time.
+  In production builds the values are blanked so live keys are never baked into
+  the bundle. `localStorage`/UI values still take precedence. See
   [Issue #14](https://github.com/jeffwright13/chronicle-weaver/issues/14).

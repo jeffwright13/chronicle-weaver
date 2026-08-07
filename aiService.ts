@@ -54,17 +54,29 @@ const handleClaudeError = (error: any) => {
   throw error;
 };
 
+declare const __APP_ENV__: Record<string, string | undefined> | undefined;
+
 const API_KEY_STORAGE_PREFIX = 'CHRONICLE_WEAVER_API_KEY_';
 
 const ENV_API_KEY_MAP: Record<AIProvider, string[]> = {
-  [AIProvider.OPENAI]: ['VITE_OPENAI_API_KEY', 'OPENAI_API_KEY'],
-  [AIProvider.GEMINI]: ['VITE_GEMINI_API_KEY', 'GEMINI_API_KEY'],
-  [AIProvider.CLAUDE]: ['VITE_CLAUDE_API_KEY', 'CLAUDE_API_KEY', 'VITE_ANTHROPIC_API_KEY', 'ANTHROPIC_API_KEY']
+  [AIProvider.OPENAI]: ['OPENAI_API_KEY'],
+  [AIProvider.GEMINI]: ['GEMINI_API_KEY'],
+  [AIProvider.CLAUDE]: ['CLAUDE_API_KEY', 'ANTHROPIC_API_KEY']
 };
 
-export const getEnvApiKey = (provider: AIProvider, env?: Record<string, unknown>): string => {
-  const source = env ?? ((import.meta as any).env as Record<string, unknown> | undefined);
-  if (!source) return '';
+const getRuntimeEnv = (): Record<string, string | undefined> => {
+  try {
+    if (typeof __APP_ENV__ !== 'undefined') {
+      return __APP_ENV__;
+    }
+  } catch {
+    // `__APP_ENV__` is only defined by the Vite build.
+  }
+  return {};
+};
+
+export const getEnvApiKey = (provider: AIProvider, env?: Record<string, string | undefined>): string => {
+  const source = env ?? getRuntimeEnv();
   for (const key of ENV_API_KEY_MAP[provider]) {
     const value = source[key];
     if (typeof value === 'string' && value) return value;

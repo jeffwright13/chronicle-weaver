@@ -179,9 +179,10 @@ The app only read API keys from `localStorage`, so keys set in `.env` or shell
 were ignored unless pasted into the UI. This made local development and CI
 unnecessarily frictionful.
 
-`getStoredApiKey` now falls back to environment variables when `localStorage` is
-empty. It supports both Vite's `VITE_` prefix (`VITE_OPENAI_API_KEY`,
-`VITE_GEMINI_API_KEY`, `VITE_CLAUDE_API_KEY`) and the plain names
-(`OPENAI_API_KEY`, `GEMINI_API_KEY`, `CLAUDE_API_KEY`, `ANTHROPIC_API_KEY`) for
-compatibility. `localStorage` still takes precedence when the user enters a key
-in the UI.
+`getStoredApiKey` now falls back to a build-injected `__APP_ENV__` object when
+`localStorage` is empty. `vite.config.ts` wires plain names (`OPENAI_API_KEY`,
+`GEMINI_API_KEY`, `CLAUDE_API_KEY`, `ANTHROPIC_API_KEY`) into `__APP_ENV__`;
+`VITE_` prefixed names are also accepted at build time and normalized to the
+plain names. In production builds, the env values are explicitly blanked, so live
+API keys are never baked into the static bundle. `localStorage` still takes
+precedence when the user enters a key in the UI.
