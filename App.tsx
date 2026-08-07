@@ -658,7 +658,7 @@ const App: React.FC = () => {
         </div>
         
         {!isLeftPanelCollapsed && (
-          <div className="flex flex-col gap-8 p-7">
+          <div className="flex flex-col gap-8 p-7 flex-1 min-h-0 overflow-hidden">
             <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className={`w-3 h-3 rounded-full animate-pulse ${is80sMode ? 'bg-rose-600 shadow-[0_0_12px_#e11d48]' : 'bg-emerald-500 shadow-[0_0_12px_#10b981]'}`}></div>
@@ -783,7 +783,7 @@ const App: React.FC = () => {
         )}
       </aside>
 
-      <main className="flex-1 flex flex-col overflow-y-auto relative bg-[#010413]">
+      <main className="flex-1 flex flex-col overflow-y-auto relative min-h-0 bg-[#010413]">
         <div className="max-w-7xl mx-auto w-full p-8 lg:p-16 lg:px-24 space-y-20 pb-40">
           {!textOnlyMode && (
             <div className="relative group overflow-visible">
@@ -891,7 +891,7 @@ const App: React.FC = () => {
       </aside>
 
       {!isArchivesCollapsed && (
-        <div className={`fixed right-0 top-0 h-full w-96 z-50 flex flex-col overflow-hidden shadow-[-20px_0_50px_rgba(0,0,0,0.5)] ${is80sMode ? 'bg-[#1a0f0f]/95 border-l border-rose-950' : 'bg-slate-900/95 border-l border-slate-800'}`}>
+        <div className={`fixed right-0 top-0 h-screen w-96 z-50 hidden lg:flex flex-col overflow-hidden shadow-[-20px_0_50px_rgba(0,0,0,0.5)] ${is80sMode ? 'bg-[#1a0f0f]/95 border-l border-rose-950' : 'bg-slate-900/95 border-l border-slate-800'}`}>
           {/* Close Button */}
           <div className="flex justify-center p-3">
             <button 
