@@ -75,6 +75,14 @@ See `types.ts` for the canonical `GameState`, `ChatMessage`, `GameHistoryItem`,
   schema, but it has not been smoke-tested against the live Gemini API. It should
   work, but it is currently untested.
 
+### Theme / style
+
+- **Steampunk images can look too Dickens-like.** Even after the style prompt was
+  tightened to emphasize brass gears, clockwork, steam pipes, and airships, the
+  image model may still drift toward brown, ornate Victorian novel illustration
+  rather than fantastical industrial steampunk. Richer style prompts, negative
+  prompts, or canonical style references may be needed.
+
 ### Resilience
 
 - Image model and endpoint drift is a recurring risk. Add provider/model

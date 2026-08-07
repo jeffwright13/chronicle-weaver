@@ -27,7 +27,7 @@ const App: React.FC = () => {
   const [chatInput, setChatInput] = useState('');
   const [imageSize, setImageSize] = useState<ImageSize>(ImageSize.K1);
   const [useHighRes, setUseHighRes] = useState(false);
-  const [imageQuality, setImageQuality] = useState<'standard' | 'fast'>('standard');
+  const [imageQuality, setImageQuality] = useState<'standard' | 'fast'>('fast');
   const [textOnlyMode, setTextOnlyMode] = useState(false);
   const [textCase, setTextCase] = useState<TextCase>('normal');
   const [fontSize, setFontSize] = useState(16);

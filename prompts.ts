@@ -142,7 +142,7 @@ export const buildSceneDescription = (state: GameState, previousDescription?: st
   }
 
   if (renderSpecification.camera) {
-    sections.push(`CAMERA\n${getCameraDescription(renderSpecification.camera)}. Maintain the same screen direction and spatial relationship to the previous beat unless the story explicitly moves to a new viewpoint.`);
+    sections.push(`CAMERA\n${getCameraDescription(renderSpecification.camera)}. Maintain the same screen direction and spatial relationship to the previous beat unless the story explicitly moves to a new viewpoint. When characters are in dialogue, combat, or a dramatic interaction, place the camera so their faces and expressions are visible; avoid having both characters turned away from the camera unless the story explicitly describes a rear view.`);
   }
 
   return sections.join('\n\n');
@@ -280,10 +280,15 @@ export const PROFICIENCY_TIERS: ProficiencyTier[] = [
 const getTier = (proficiency: ProficiencyLevel): ProficiencyTier | undefined =>
   PROFICIENCY_TIERS.find(tier => tier.level === proficiency);
 
-const getStoryDirective = (targetLanguage: string, proficiency: ProficiencyLevel): string => {
-  if (targetLanguage === 'English') {
-    return 'Write the story and choices in English.';
+const getTenseDirective = (genre: string): string => {
+  const g = genre.toLowerCase();
+  if (g.includes('fantasy')) {
+    return 'Narrate the story in third-person PAST TENSE, like a traditional novel. Do not switch into present tense.';
   }
+  return 'Narrate the story in third-person PRESENT TENSE, as if the action is unfolding right now, unless the scene explicitly calls for a different tense. Do not switch into past tense.';
+};
+
+const getStoryDirective = (targetLanguage: string, proficiency: ProficiencyLevel): string => {
   const tier = getTier(proficiency);
   if (!tier) {
     return `Write the story and choices in ${targetLanguage}.`;
@@ -292,9 +297,6 @@ const getStoryDirective = (targetLanguage: string, proficiency: ProficiencyLevel
 };
 
 const getChatDirective = (targetLanguage: string, proficiency: ProficiencyLevel): string => {
-  if (targetLanguage === 'English') {
-    return 'Respond in English.';
-  }
   const tier = getTier(proficiency);
   if (!tier) {
     return `Respond in ${targetLanguage}.`;
@@ -321,6 +323,10 @@ export const buildStoryPrompt = ({
 }: BuildStoryPromptParams): string => {
   const isContinuation = previousState !== undefined && choice !== undefined;
   const languageDirective = getStoryDirective(targetLanguage, proficiency);
+  const directives = [languageDirective];
+  if (proficiency === ProficiencyLevel.INTERMEDIATE || proficiency === ProficiencyLevel.ADVANCED) {
+    directives.push(getTenseDirective(genre));
+  }
 
   const context = isContinuation
     ? `Game State: ${JSON.stringify(previousState)}. Choice: "${choice}". Advance the plot. Maintain the genre, world style, language, and visual continuity. Carry the visualBible forward unchanged and update the renderSpecification for the new beat. The new visualPrompt must be a faithful English summary of the new storyText, including the same characters and objects, and should not contradict the previous scene unless the plot has moved on. Keep the protagonistVisualDescription and recurringCharacters consistent unless the story explicitly changes a character's appearance.`
@@ -328,7 +334,7 @@ export const buildStoryPrompt = ({
 
   return `${context}
 
-${languageDirective}
+${directives.join('\n\n')}
 
 IMPORTANT: Return an engaging, specific scene with vivid details. Do NOT use generic phrases like "The story begins..." Instead, start directly with the action and atmosphere.
 
