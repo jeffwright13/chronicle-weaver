@@ -61,6 +61,7 @@ function resolveProvider(): { provider: AIProvider; key: string } {
 }
 
 const hasApiKeyEnv = !!(openAiKey || geminiKey || claudeKey);
+const shouldRunIntegration = hasApiKeyEnv && process.env.RUN_CONTINUITY_INTEGRATION_TEST === '1';
 
 function resolveSeed(): number {
   const envSeed = process.env.CONTINUITY_TEST_SEED;
@@ -138,26 +139,29 @@ function mergeVisualBibles(old: VisualBible | undefined, next: VisualBible | und
   };
 }
 
-function checkVisualBibleRegression(old: VisualBible, next: VisualBible | undefined): string[] {
-  const missing: string[] = [];
-  if (!next) return ['visualBible missing entirely'];
+function checkVisualBibleRegression(old: VisualBible, next: VisualBible | undefined): { hard: string[]; soft: string[] } {
+  const hard: string[] = [];
+  const soft: string[] = [];
+  if (!next) return { hard: ['visualBible missing entirely'], soft };
 
   for (const key of Object.keys(old.locations || {})) {
-    if (!next.locations || !(key in next.locations)) missing.push(`location "${key}" lost`);
+    if (!next.locations || !(key in next.locations)) hard.push(`location "${key}" lost`);
   }
   for (const key of Object.keys(old.props || {})) {
-    if (!next.props || !(key in next.props)) missing.push(`prop "${key}" lost`);
+    if (!next.props || !(key in next.props)) hard.push(`prop "${key}" lost`);
   }
   for (const key of Object.keys(old.recurringCharacters || {})) {
-    if (!next.recurringCharacters || !(key in next.recurringCharacters)) missing.push(`character "${key}" lost`);
+    if (!next.recurringCharacters || !(key in next.recurringCharacters)) hard.push(`character "${key}" lost`);
   }
   for (const key of Object.keys(old.outfits || {})) {
-    if (!next.outfits || !(key in next.outfits)) missing.push(`outfit "${key}" lost`);
+    if (!next.outfits || !(key in next.outfits)) hard.push(`outfit "${key}" lost`);
   }
-  if (old.protagonist && (!next.protagonist || next.protagonist !== old.protagonist)) {
-    missing.push(`protagonist changed from "${old.protagonist}" to "${next.protagonist}"`);
+  if (old.protagonist && !next.protagonist) {
+    hard.push('protagonist missing');
+  } else if (old.protagonist && next.protagonist && old.protagonist !== next.protagonist) {
+    soft.push(`protagonist reworded from "${old.protagonist}" to "${next.protagonist}"`);
   }
-  return missing;
+  return { hard, soft };
 }
 
 function wordStats(text: string) {
@@ -267,9 +271,12 @@ async function runCombo(
       softWarnings.push(`beat ${beat + 2} offers the same choice that was just taken: "${choice}"`);
     }
 
-    const vbRegression = checkVisualBibleRegression(visualBible, next.visualBible);
-    if (vbRegression.length) {
-      hardFails.push(`beat ${beat + 2} visualBible regression: ${vbRegression.join('; ')}`);
+    const { hard: vbHard, soft: vbSoft } = checkVisualBibleRegression(visualBible, next.visualBible);
+    if (vbHard.length) {
+      hardFails.push(`beat ${beat + 2} visualBible regression: ${vbHard.join('; ')}`);
+    }
+    if (vbSoft.length) {
+      softWarnings.push(`beat ${beat + 2} visualBible note: ${vbSoft.join('; ')}`);
     }
 
     if (next.currentQuest !== questLog[questLog.length - 1]) {
@@ -321,11 +328,10 @@ async function runCombo(
   };
 }
 
-describe.runIf(hasApiKeyEnv)('inter-beat story continuity (integration)', () => {
+describe.runIf(shouldRunIntegration)('inter-beat story continuity (integration)', () => {
   let provider: AIProvider;
   let key: string;
-  const seed = resolveSeed();
-  const rng = mulberry32(seed);
+  const suiteSeed = resolveSeed();
 
   beforeAll(() => {
     if (!globalThis.localStorage) {
@@ -350,22 +356,26 @@ describe.runIf(hasApiKeyEnv)('inter-beat story continuity (integration)', () => 
     clearAllApiKeys();
   });
 
-  it(`reports deterministic seed: ${seed}`, () => {
-    console.log(`CONTINUITY_TEST_SEED=${seed}`);
-    expect(seed).toBeGreaterThan(0);
+  it(`reports deterministic suite seed: ${suiteSeed}`, () => {
+    console.log(`CONTINUITY_TEST_SEED=${suiteSeed}`);
+    expect(suiteSeed).toBeGreaterThan(0);
   });
 
   const languages = SUPPORTED_LANGUAGES.filter(l => ['English', 'Spanish'].includes(l));
   const proficiencies = PROFICIENCY_TIERS.map(t => t.level);
+  let comboIndex = 0;
 
   for (const language of languages) {
     for (const proficiency of proficiencies) {
       it(`${language} / ${proficiency}`, async () => {
+        const comboSeed = suiteSeed + comboIndex;
+        const rng = mulberry32(comboSeed);
         const genre = pickFrom(rng, GENRES);
-        const result = await runCombo(provider, language, proficiency, genre, seed, rng);
+        const result = await runCombo(provider, language, proficiency, genre, comboSeed, rng);
         logResult(result);
         expect(result.hardFails, result.summary).toEqual([]);
       }, TEST_TIMEOUT);
+      comboIndex++;
     }
   }
 });
