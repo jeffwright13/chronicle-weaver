@@ -415,12 +415,13 @@ const App: React.FC = () => {
   if (!gameStarted) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#020617] p-4 sm:p-12 overflow-y-auto selection:bg-blue-500/30">
-        <div className="max-w-6xl w-full grid lg:grid-cols-6 gap-12 items-stretch">
+        <div className="max-w-6xl w-full grid lg:grid-cols-6 gap-12 items-start">
           <div className="lg:col-span-4 bg-slate-900/60 backdrop-blur-xl rounded-[3.5rem] shadow-2xl p-10 sm:p-16 border border-slate-800/60 flex flex-col justify-center">
             <header className="mb-14 text-center lg:text-left">
-              <h1 className="text-6xl sm:text-7xl font-black mb-6 tracking-tight text-transparent bg-clip-text bg-gradient-to-br from-blue-200 via-indigo-400 to-emerald-400">
+              <h1 className="text-6xl sm:text-7xl font-black mb-2 tracking-tight !text-transparent ![-webkit-text-fill-color:transparent] bg-clip-text bg-gradient-to-br from-blue-200 via-indigo-400 to-emerald-400">
                 Chronicle Weaver
               </h1>
+              <div className="h-1.5 w-56 rounded-full bg-gradient-to-r from-blue-200 via-indigo-400 to-emerald-400 mb-6" aria-hidden="true"></div>
               <p className="text-slate-400 text-xl font-medium leading-relaxed max-w-xl mx-auto lg:mx-0">
                 The loom of infinite destinies. Start a new thread and witness reality unfold.
               </p>
@@ -539,7 +540,7 @@ const App: React.FC = () => {
               </div>
             </div>
           </div>
-          <div className="lg:col-span-2 bg-slate-900/30 backdrop-blur-md rounded-[3.5rem] p-10 border border-slate-800/30 flex flex-col h-full min-h-[500px]">
+          <div className="lg:col-span-2 bg-slate-900/30 backdrop-blur-md rounded-[3.5rem] p-10 border border-slate-800/30 flex flex-col h-[calc(100vh-2rem)] sm:h-[calc(100vh-6rem)] min-h-[500px]">
             <h2 className="text-xs font-black uppercase tracking-[0.4em] text-slate-500 mb-10 flex items-center gap-4">
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
               Archives
@@ -658,7 +659,7 @@ const App: React.FC = () => {
         </div>
         
         {!isLeftPanelCollapsed && (
-          <div className="flex flex-col gap-8 p-7">
+          <div className="flex flex-col gap-8 p-7 flex-1 min-h-0 overflow-hidden">
             <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className={`w-3 h-3 rounded-full animate-pulse ${is80sMode ? 'bg-rose-600 shadow-[0_0_12px_#e11d48]' : 'bg-emerald-500 shadow-[0_0_12px_#10b981]'}`}></div>
@@ -783,7 +784,7 @@ const App: React.FC = () => {
         )}
       </aside>
 
-      <main className="flex-1 flex flex-col overflow-y-auto relative bg-[#010413]">
+      <main className="flex-1 flex flex-col overflow-y-auto relative min-h-0 bg-[#010413]">
         <div className="max-w-7xl mx-auto w-full p-8 lg:p-16 lg:px-24 space-y-20 pb-40">
           {!textOnlyMode && (
             <div className="relative group overflow-visible">
@@ -875,72 +876,85 @@ const App: React.FC = () => {
         </div>
       </main>
 
-      <aside className={`${isArchivesCollapsed ? 'w-14' : 'w-96'} border-l flex-col hidden lg:flex transition-all duration-300 overflow-hidden ${is80sMode ? 'bg-[#1a0f0f]/80 border-rose-950' : 'bg-slate-900/70 border-slate-800 shadow-[-20px_0_50px_rgba(0,0,0,0.5)]'}`}>
+      <aside className={`w-14 border-l flex-col hidden lg:flex transition-all duration-300 overflow-hidden ${is80sMode ? 'bg-[#1a0f0f]/60 border-rose-950' : 'bg-slate-900/70 border-slate-800'}`}>
         {/* Toggle Button */}
         <div className="flex justify-center p-3">
           <button 
-            onClick={() => setIsArchivesCollapsed(!isArchivesCollapsed)}
+            onClick={() => setIsArchivesCollapsed(false)}
             className={`p-2 rounded-lg transition-all ${is80sMode ? 'bg-rose-950 hover:bg-rose-900 text-rose-400' : 'bg-slate-800 hover:bg-slate-700 text-slate-400'}`}
-            title={isArchivesCollapsed ? "Show Archives" : "Hide Archives"}
+            title="Show Archives"
           >
-            <svg className={`w-5 h-5 transition-transform duration-300 ${isArchivesCollapsed ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className="w-5 h-5 transition-transform duration-300 rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7"></path>
             </svg>
           </button>
         </div>
-        
-        {!isArchivesCollapsed && (
-          <div className="flex flex-col flex-1 overflow-hidden">
-            <div className="p-10 border-b border-slate-800/50">
-              <h2 className={`text-[10px] font-black uppercase tracking-[0.4em] flex items-center gap-4 ${is80sMode ? 'text-rose-500 font-80s text-[9px]' : 'text-indigo-400'}`}>
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5S19.832 5.477 21 6.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
-                STORY ARCHIVES
-              </h2>
-            </div>
-            <div className="flex-1 overflow-y-auto p-8 space-y-8 custom-scrollbar">
-          {history.length > 0 ? (
-            history.map((item, i) => (
-              <div key={i} className={`group relative p-6 rounded-2xl border transition-all ${is80sMode ? 'bg-rose-950/20 border-rose-900/30 hover:bg-rose-950/40' : 'bg-slate-900/40 border-slate-800/60 hover:bg-slate-800/80'}`}>
-                <div className="flex items-start gap-4">
-                  <div className={`flex-shrink-0 w-8 h-8 rounded-xl flex items-center justify-center text-xs font-black ${is80sMode ? 'bg-rose-950 border-rose-800 text-rose-500' : 'bg-slate-950 border-slate-700 text-indigo-400'}`}>
-                    {history.length - i}
+      </aside>
+
+      {!isArchivesCollapsed && (
+        <div className={`fixed right-0 top-0 h-screen w-96 z-50 hidden lg:flex flex-col overflow-hidden shadow-[-20px_0_50px_rgba(0,0,0,0.5)] ${is80sMode ? 'bg-[#1a0f0f]/95 border-l border-rose-950' : 'bg-slate-900/95 border-l border-slate-800'}`}>
+          {/* Close Button */}
+          <div className="flex justify-center p-3">
+            <button 
+              onClick={() => setIsArchivesCollapsed(true)}
+              className={`p-2 rounded-lg transition-all ${is80sMode ? 'bg-rose-950 hover:bg-rose-900 text-rose-400' : 'bg-slate-800 hover:bg-slate-700 text-slate-400'}`}
+              title="Hide Archives"
+            >
+              <svg className="w-5 h-5 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7"></path>
+              </svg>
+            </button>
+          </div>
+          
+          <div className="p-10 border-b border-slate-800/50">
+            <h2 className={`text-[10px] font-black uppercase tracking-[0.4em] flex items-center gap-4 ${is80sMode ? 'text-rose-500 font-80s text-[9px]' : 'text-indigo-400'}`}>
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5S19.832 5.477 21 6.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
+              STORY ARCHIVES
+            </h2>
+          </div>
+          <div className="flex-1 overflow-y-auto p-8 space-y-8 custom-scrollbar">
+        {history.length > 0 ? (
+          history.map((item, i) => (
+            <div key={i} className={`group relative p-6 rounded-2xl border transition-all ${is80sMode ? 'bg-rose-950/20 border-rose-900/30 hover:bg-rose-950/40' : 'bg-slate-900/40 border-slate-800/60 hover:bg-slate-800/80'}`}>
+              <div className="flex items-start gap-4">
+                <div className={`flex-shrink-0 w-8 h-8 rounded-xl flex items-center justify-center text-xs font-black ${is80sMode ? 'bg-rose-950 border-rose-800 text-rose-500' : 'bg-slate-950 border-slate-700 text-indigo-400'}`}>
+                  {history.length - i}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className={`text-xs font-black uppercase tracking-widest mb-2 ${is80sMode ? 'text-rose-600' : 'text-indigo-400'}`}>
+                    {item.choice}
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <div className={`text-xs font-black uppercase tracking-widest mb-2 ${is80sMode ? 'text-rose-600' : 'text-indigo-400'}`}>
-                      {item.choice}
-                    </div>
-                    <div className={`text-sm leading-relaxed ${is80sMode ? 'text-rose-200' : 'text-slate-300'}`}>
-                      {applyTextCase(item.text)}
-                    </div>
-                    {item.imageUrl && (
-                      <img src={item.imageUrl} alt="Scene" className="mt-3 rounded-xl w-full h-32 object-cover border border-slate-700/50" />
-                    )}
+                  <div className={`text-sm leading-relaxed ${is80sMode ? 'text-rose-200' : 'text-slate-300'}`}>
+                    {applyTextCase(item.text)}
                   </div>
+                  {item.imageUrl && (
+                    <img src={item.imageUrl} alt="Scene" className="mt-3 rounded-xl w-full h-32 object-cover border border-slate-700/50" />
+                  )}
                 </div>
               </div>
-            ))
-          ) : (
-            <div className="text-center py-12">
-              <div className={`text-sm ${is80sMode ? 'text-rose-600' : 'text-slate-600'}`}>
-                Your story archives will appear here as you make choices...
-              </div>
             </div>
-          )}
-          {chatLoading && (
-            <div className="flex justify-start">
-              <div className={`p-5 rounded-[1.8rem] border flex gap-2 items-center ${is80sMode ? 'bg-rose-950/40 border-rose-900/30 shadow-[0_0_15px_#e11d4822]' : 'bg-slate-800/80 border-slate-700/50'}`}>
-                <div className={`w-2 h-2 rounded-full animate-bounce ${is80sMode ? 'bg-rose-600' : 'bg-indigo-500'}`}></div>
-                <div className={`w-2 h-2 rounded-full animate-bounce [animation-delay:0.2s] ${is80sMode ? 'bg-rose-600' : 'bg-indigo-500'}`}></div>
-                <div className={`w-2 h-2 rounded-full animate-bounce [animation-delay:0.4s] ${is80sMode ? 'bg-rose-600' : 'bg-indigo-500'}`}></div>
-                <span className={`text-[10px] font-black uppercase tracking-[0.2em] ml-3 ${is80sMode ? 'text-rose-500 font-80s text-[8px]' : 'text-slate-500'}`}>CONSULTING LORE...</span>
-              </div>
+          ))
+        ) : (
+          <div className="text-center py-12">
+            <div className={`text-sm ${is80sMode ? 'text-rose-600' : 'text-slate-600'}`}>
+              Your story archives will appear here as you make choices...
             </div>
-          )}
-          <div ref={chatEndRef} />
-        </div>
           </div>
         )}
-      </aside>
+        {chatLoading && (
+          <div className="flex justify-start">
+            <div className={`p-5 rounded-[1.8rem] border flex gap-2 items-center ${is80sMode ? 'bg-rose-950/40 border-rose-900/30 shadow-[0_0_15px_#e11d4822]' : 'bg-slate-800/80 border-slate-700/50'}`}>
+              <div className={`w-2 h-2 rounded-full animate-bounce ${is80sMode ? 'bg-rose-600' : 'bg-indigo-500'}`}></div>
+              <div className={`w-2 h-2 rounded-full animate-bounce [animation-delay:0.2s] ${is80sMode ? 'bg-rose-600' : 'bg-indigo-500'}`}></div>
+              <div className={`w-2 h-2 rounded-full animate-bounce [animation-delay:0.4s] ${is80sMode ? 'bg-rose-600' : 'bg-indigo-500'}`}></div>
+              <span className={`text-[10px] font-black uppercase tracking-[0.2em] ml-3 ${is80sMode ? 'text-rose-500 font-80s text-[8px]' : 'text-slate-500'}`}>CONSULTING LORE...</span>
+            </div>
+          </div>
+        )}
+        <div ref={chatEndRef} />
+      </div>
+        </div>
+      )}
 
       {showQuotaPanel && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-8 bg-slate-950/95 backdrop-blur-2xl animate-in fade-in duration-500">
