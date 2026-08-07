@@ -54,11 +54,39 @@ const handleClaudeError = (error: any) => {
   throw error;
 };
 
+declare const __APP_ENV__: Record<string, string | undefined> | undefined;
+
 const API_KEY_STORAGE_PREFIX = 'CHRONICLE_WEAVER_API_KEY_';
+
+const ENV_API_KEY_MAP: Record<AIProvider, string[]> = {
+  [AIProvider.OPENAI]: ['OPENAI_API_KEY'],
+  [AIProvider.GEMINI]: ['GEMINI_API_KEY'],
+  [AIProvider.CLAUDE]: ['CLAUDE_API_KEY', 'ANTHROPIC_API_KEY']
+};
+
+const getRuntimeEnv = (): Record<string, string | undefined> => {
+  try {
+    if (typeof __APP_ENV__ !== 'undefined') {
+      return __APP_ENV__;
+    }
+  } catch {
+    // `__APP_ENV__` is only defined by the Vite build.
+  }
+  return {};
+};
+
+export const getEnvApiKey = (provider: AIProvider, env?: Record<string, string | undefined>): string => {
+  const source = env ?? getRuntimeEnv();
+  for (const key of ENV_API_KEY_MAP[provider]) {
+    const value = source[key];
+    if (typeof value === 'string' && value) return value;
+  }
+  return '';
+};
 
 export const getStoredApiKey = (provider: AIProvider): string => {
   const key = localStorage.getItem(`${API_KEY_STORAGE_PREFIX}${provider}`);
-  return key || '';
+  return key || getEnvApiKey(provider) || '';
 };
 
 export const setStoredApiKey = (provider: AIProvider, key: string): void => {

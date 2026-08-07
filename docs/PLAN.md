@@ -183,10 +183,7 @@ is worth it.
 
 ## Known regressions
 
-- API keys are not loaded from environment variables (e.g. `.env` at repo
-  root). The app only reads from `localStorage`, so keys set in the UI are
-  required. Tracked in
-  [Issue #14](https://github.com/jeffwright13/chronicle-weaver/issues/14).
+*None currently tracked.*
 
 ## Resolved regressions
 
@@ -195,3 +192,11 @@ is worth it.
   LLM to keep every existing key. The integration test also validates the
   raw LLM output to catch any remaining prompt failures. See
   [Issue #13](https://github.com/jeffwright13/chronicle-weaver/issues/13).
+
+- API keys can now be provided via environment variables (e.g.
+  `OPENAI_API_KEY`, `GEMINI_API_KEY`, `CLAUDE_API_KEY`, `ANTHROPIC_API_KEY` in
+  a `.env` file). `vite.config.ts` wires them into a build-time `__APP_ENV__`
+  object; `VITE_` prefixed variants are accepted and normalized at build time.
+  In production builds the values are blanked so live keys are never baked into
+  the bundle. `localStorage`/UI values still take precedence. See
+  [Issue #14](https://github.com/jeffwright13/chronicle-weaver/issues/14).

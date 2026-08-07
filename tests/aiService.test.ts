@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest';
-import { calculateEstimatedCost, GEMINI_STORY_SCHEMA } from '../aiService.ts';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { calculateEstimatedCost, GEMINI_STORY_SCHEMA, getStoredApiKey, setStoredApiKey, getEnvApiKey, clearAllApiKeys, hasApiKey } from '../aiService.ts';
 import { Type } from '@google/genai';
 import { AIProvider } from '../types.ts';
 
@@ -94,5 +94,55 @@ describe('Gemini story schema', () => {
     ]);
     expect(GEMINI_STORY_SCHEMA.required).not.toContain('visualBible');
     expect(GEMINI_STORY_SCHEMA.required).not.toContain('renderSpecification');
+  });
+});
+
+describe('API key loading', () => {
+  beforeEach(() => {
+    clearAllApiKeys();
+  });
+
+  afterEach(() => {
+    (globalThis as any).__APP_ENV__ = undefined;
+  });
+
+  it('should read localStorage when present', () => {
+    setStoredApiKey(AIProvider.OPENAI, 'local-key');
+    expect(getStoredApiKey(AIProvider.OPENAI)).toBe('local-key');
+    expect(hasApiKey(AIProvider.OPENAI)).toBe(true);
+  });
+
+  it('should fall back to env keys', () => {
+    const env = { OPENAI_API_KEY: 'plain-openai-key' };
+    expect(getEnvApiKey(AIProvider.OPENAI, env)).toBe('plain-openai-key');
+  });
+
+  it('should fall back to ANTHROPIC_API_KEY for Claude', () => {
+    const env = { ANTHROPIC_API_KEY: 'anthropic-key' };
+    expect(getEnvApiKey(AIProvider.CLAUDE, env)).toBe('anthropic-key');
+  });
+
+  it('should prefer localStorage over env', () => {
+    setStoredApiKey(AIProvider.OPENAI, 'local-key');
+    (globalThis as any).__APP_ENV__ = { OPENAI_API_KEY: 'env-openai-key' };
+    expect(getStoredApiKey(AIProvider.OPENAI)).toBe('local-key');
+  });
+
+  it('should fall back to __APP_ENV__ when localStorage is empty', () => {
+    (globalThis as any).__APP_ENV__ = { OPENAI_API_KEY: 'env-openai-key' };
+    expect(getStoredApiKey(AIProvider.OPENAI)).toBe('env-openai-key');
+    expect(hasApiKey(AIProvider.OPENAI)).toBe(true);
+  });
+
+  it('should not claim a key is present when no local or env key exists', () => {
+    expect(getStoredApiKey(AIProvider.OPENAI)).toBe('');
+    expect(hasApiKey(AIProvider.OPENAI)).toBe(false);
+  });
+
+  it('should clear localStorage without affecting __APP_ENV__', () => {
+    setStoredApiKey(AIProvider.GEMINI, 'local-gemini-key');
+    (globalThis as any).__APP_ENV__ = { GEMINI_API_KEY: 'env-gemini-key' };
+    clearAllApiKeys();
+    expect(getStoredApiKey(AIProvider.GEMINI)).toBe('env-gemini-key');
   });
 });
