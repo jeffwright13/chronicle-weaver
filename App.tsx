@@ -418,10 +418,11 @@ const App: React.FC = () => {
         <div className="max-w-6xl w-full grid lg:grid-cols-6 gap-12 items-start">
           <div className="lg:col-span-4 bg-slate-900/60 backdrop-blur-xl rounded-[3.5rem] shadow-2xl p-10 sm:p-16 border border-slate-800/60 flex flex-col justify-center">
             <header className="mb-14 text-center lg:text-left">
-              <h1 className="text-6xl sm:text-7xl font-black mb-6 tracking-tight !text-transparent [-webkit-text-fill-color:transparent] bg-clip-text bg-gradient-to-br from-blue-200 via-indigo-400 to-emerald-400 [text-shadow:0_0_2px_rgba(191,219,254,0.7),0_0_4px_rgba(129,140,248,0.5),0_0_6px_rgba(52,211,153,0.4)]">
+              <h1 className="text-6xl sm:text-7xl font-black mb-2 tracking-tight text-blue-200">
                 Chronicle Weaver
               </h1>
-              <p className="text-slate-400 text-xl font-medium leading-relaxed max-w-xl mx-auto lg:mx-0 [text-shadow:0_0_1px_rgba(255,255,255,0.4)]">
+              <div className="h-1.5 w-56 rounded-full bg-gradient-to-r from-blue-200 via-indigo-400 to-emerald-400 mb-6" aria-hidden="true"></div>
+              <p className="text-slate-400 text-xl font-medium leading-relaxed max-w-xl mx-auto lg:mx-0">
                 The loom of infinite destinies. Start a new thread and witness reality unfold.
               </p>
             </header>
