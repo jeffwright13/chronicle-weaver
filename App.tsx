@@ -28,7 +28,14 @@ const App: React.FC = () => {
   const [imageSize, setImageSize] = useState<ImageSize>(ImageSize.K1);
   const [useHighRes, setUseHighRes] = useState(false);
   const [imageQuality, setImageQuality] = useState<'standard' | 'fast'>('fast');
-  const [textOnlyMode, setTextOnlyMode] = useState(false);
+  const [textOnlyMode, setTextOnlyMode] = useState(() => {
+    try {
+      const stored = localStorage.getItem('PREF_TEXT_ONLY');
+      return stored ? stored === 'true' : false;
+    } catch {
+      return false;
+    }
+  });
   const [textCase, setTextCase] = useState<TextCase>('normal');
   const [fontSize, setFontSize] = useState(16);
   const [showKeyModal, setShowKeyModal] = useState(false);
@@ -120,6 +127,11 @@ const App: React.FC = () => {
     document.addEventListener('fullscreenchange', handleFsChange);
     return () => document.removeEventListener('fullscreenchange', handleFsChange);
   }, []);
+
+  // Persist text-only mode preference
+  useEffect(() => {
+    localStorage.setItem('PREF_TEXT_ONLY', textOnlyMode.toString());
+  }, [textOnlyMode]);
 
   // Sync current game state to specific save slot
   useEffect(() => {
@@ -468,19 +480,28 @@ const App: React.FC = () => {
             </div>
             <div className="mb-12">
               <div className="bg-slate-950/40 border border-slate-800/60 rounded-2xl p-6">
-                <div className="flex justify-between items-center">
-                  <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">IMAGE QUALITY</span>
+                <div className="flex justify-between items-center flex-wrap gap-4">
+                  <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">IMAGES</span>
                   <div className="flex gap-2">
                     {[
-                      { val: 'standard' as const, lab: 'Standard' },
-                      { val: 'fast' as const, lab: 'Fast' }
-                    ].map(quality => (
-                      <button 
-                        key={quality.val} 
-                        onClick={() => setImageQuality(quality.val)} 
-                        className={`px-3 py-2 text-[10px] rounded-lg border font-black transition-all ${imageQuality === quality.val ? 'bg-indigo-600 border-indigo-500 text-white' : 'border-slate-700 text-slate-500 bg-slate-900/60 hover:text-slate-300'}`}
+                      { val: 'none' as const, lab: 'No Image' },
+                      { val: 'fast' as const, lab: 'Fast' },
+                      { val: 'standard' as const, lab: 'Standard' }
+                    ].map(mode => (
+                      <button
+                        key={mode.val}
+                        onClick={() => {
+                          if (mode.val === 'none') {
+                            setTextOnlyMode(true);
+                          } else {
+                            setTextOnlyMode(false);
+                            setImageQuality(mode.val);
+                          }
+                        }}
+                        className={`px-3 py-2 text-[10px] rounded-lg border font-black transition-all ${(mode.val === 'none' ? textOnlyMode : !textOnlyMode && imageQuality === mode.val) ? 'bg-indigo-600 border-indigo-500 text-white' : 'border-slate-700 text-slate-500 bg-slate-900/60 hover:text-slate-300'}`}
+                        title={mode.val === 'none' ? 'Text only; no image generation' : `Image quality: ${mode.lab}`}
                       >
-                        {quality.lab}
+                        {mode.lab}
                       </button>
                     ))}
                   </div>
