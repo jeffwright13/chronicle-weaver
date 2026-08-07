@@ -116,3 +116,31 @@ before we move on to actual image references, inpainting, or compositing.
 We also added `VisualBible.outfits` so the protagonist's identity and current
 wardrobe can be managed as separate canonical records, supporting the
 identity-vs-wardrobe separation that ChatGPT recommended.
+
+## 2026-08-05 — Add opt-in real-LLM inter-beat continuity integration test
+
+Added `tests/integration/story-continuity.test.ts`, an integration test that calls
+a real LLM and checks for inter-beat drift across a matrix of languages,
+proficiencies, and randomly chosen genres. It is opt-in: it only runs when both
+a provider key (`OPENAI_API_KEY`, `GEMINI_API_KEY`, or `CLAUDE_API_KEY`/
+`ANTHROPIC_API_KEY`) *and* the explicit flag `RUN_CONTINUITY_INTEGRATION_TEST=1`
+are set, so a stray env var does not trigger billed calls during `npm test`.
+
+Key design choices:
+
+- **Per-combo seedable RNG:** `CONTINUITY_TEST_SEED` is the suite seed. Each
+  `(language, proficiency)` combo gets its own `comboSeed = suiteSeed + comboIndex`,
+  so a single failing combo can be isolated and reproduced with `-t "English / intermediate"`.
+- **Random genre and path:** Both are chosen with the per-combo seeded RNG to
+  avoid path-order and genre bias.
+- **Node environment with a localStorage polyfill:** The test runs under
+  `// @vitest-environment node` so it has real `fetch`; it supplies a minimal
+  `localStorage` shim for `aiService.ts`.
+- **Checks:** repeated n-grams, visualBible regressions (locations, props,
+  characters, outfits are hard-fail; protagonist rewording is a soft warning), quest
+  cycling, inventory drops without explanation, language markers, and
+  proficiency-appropriate sentence length.
+- **Result logging:** Each combo is logged as a JSON line to `test-results/`
+  (gitignored) and the console.
+
+Run with `npm run test:integration`.

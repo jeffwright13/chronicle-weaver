@@ -180,3 +180,16 @@ is worth it.
    description foundation is in place.
 5. **API resiliency (#2)** last — do once the other improvements are stable so
    the abstraction is based on the real prompt structure.
+
+## Known regressions
+
+- `visualBible` entries are dropped between beats. The integration test
+  (`npm run test:integration`, seed `1786083132478`) surfaced a case where
+  `English / intermediate / High Fantasy` lost `location "River Nimbra"` and
+  `prop "fishing net"` in beats 2 and 3. Tracked in
+  [Issue #13](https://github.com/jeffwright13/chronicle-weaver/issues/13).
+
+- API keys are not loaded from environment variables (e.g. `.env` at repo
+  root). The app only reads from `localStorage`, so keys set in the UI are
+  required. Tracked in
+  [Issue #14](https://github.com/jeffwright13/chronicle-weaver/issues/14).
