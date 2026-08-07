@@ -415,7 +415,7 @@ const App: React.FC = () => {
   if (!gameStarted) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#020617] p-4 sm:p-12 overflow-y-auto selection:bg-blue-500/30">
-        <div className="max-w-6xl w-full grid lg:grid-cols-6 gap-12 items-stretch">
+        <div className="max-w-6xl w-full grid lg:grid-cols-6 gap-12 items-start">
           <div className="lg:col-span-4 bg-slate-900/60 backdrop-blur-xl rounded-[3.5rem] shadow-2xl p-10 sm:p-16 border border-slate-800/60 flex flex-col justify-center">
             <header className="mb-14 text-center lg:text-left">
               <h1 className="text-6xl sm:text-7xl font-black mb-6 tracking-tight text-transparent bg-clip-text bg-gradient-to-br from-blue-200 via-indigo-400 to-emerald-400">
@@ -539,7 +539,7 @@ const App: React.FC = () => {
               </div>
             </div>
           </div>
-          <div className="lg:col-span-2 bg-slate-900/30 backdrop-blur-md rounded-[3.5rem] p-10 border border-slate-800/30 flex flex-col h-full min-h-[500px]">
+          <div className="lg:col-span-2 bg-slate-900/30 backdrop-blur-md rounded-[3.5rem] p-10 border border-slate-800/30 flex flex-col h-[calc(100vh-2rem)] sm:h-[calc(100vh-6rem)] min-h-[500px]">
             <h2 className="text-xs font-black uppercase tracking-[0.4em] text-slate-500 mb-10 flex items-center gap-4">
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
               Archives
