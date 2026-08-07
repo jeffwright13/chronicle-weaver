@@ -570,6 +570,14 @@ const coerceToStringRecord = (value: unknown): Record<string, string> | undefine
   return Object.keys(result).length ? result : undefined;
 };
 
+const mergeStringRecord = (
+  override: Record<string, string> | undefined,
+  update: Record<string, string> | undefined
+): Record<string, string> => ({
+  ...override,
+  ...update
+});
+
 const coerceVisualBible = (value: unknown, overrides?: VisualBible): VisualBible | undefined => {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     return overrides;
@@ -578,19 +586,29 @@ const coerceVisualBible = (value: unknown, overrides?: VisualBible): VisualBible
   const protagonist = typeof raw.protagonist === 'string'
     ? raw.protagonist
     : overrides?.protagonist;
-  const recurringCharacters = coerceToStringRecord(raw.recurringCharacters) ?? overrides?.recurringCharacters;
-  const locations = coerceToStringRecord(raw.locations) ?? overrides?.locations;
-  const props = coerceToStringRecord(raw.props) ?? overrides?.props;
-  const outfits = coerceToStringRecord(raw.outfits) ?? overrides?.outfits;
-  if (protagonist === undefined && recurringCharacters === undefined && locations === undefined && props === undefined && outfits === undefined) {
-    return overrides;
+  const recurringCharacters = mergeStringRecord(overrides?.recurringCharacters, coerceToStringRecord(raw.recurringCharacters));
+  const locations = mergeStringRecord(overrides?.locations, coerceToStringRecord(raw.locations));
+  const props = mergeStringRecord(overrides?.props, coerceToStringRecord(raw.props));
+  const outfits = mergeStringRecord(overrides?.outfits, coerceToStringRecord(raw.outfits));
+
+  // If nothing was provided and we have no overrides, treat the whole field as absent.
+  if (
+    !protagonist &&
+    !Object.keys(recurringCharacters).length &&
+    !Object.keys(locations).length &&
+    !Object.keys(props).length &&
+    !Object.keys(outfits).length &&
+    !overrides
+  ) {
+    return undefined;
   }
+
   return {
     protagonist: protagonist ?? '',
-    recurringCharacters: recurringCharacters ?? {},
-    locations: locations ?? {},
-    props: props ?? {},
-    outfits: outfits ?? {}
+    recurringCharacters,
+    locations,
+    props,
+    outfits
   };
 };
 
